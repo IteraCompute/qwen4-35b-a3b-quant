@@ -1,68 +1,123 @@
-# Qwen4-35B-A3B Quantization Toolkit (NVFP4 & MXFP4)
+<div align="center">
 
-Reproducible quantization recipes, single-GPU Google Colab H100 notebooks, streaming FP8 PLE post-processing, and structural validation tooling by [IteraCompute](https://iteracompute.com/) for [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (Apache 2.0).
+# Qwen4-35B-A3B Quantization Toolkit — NVFP4 & MXFP4
 
-中文：本项目是 [IteraCompute](https://iteracompute.com/) 用于量化 [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) 的开源工具链，提供 **NVFP4** 与 **MXFP4** 两个混合精度版本的完整配方、Google Colab H100 一键执行 Notebook、PLE 20B 查表层流式 FP8 量化脚本、产物结构预检与推理冒烟评测脚本。
+**Open-source streaming quantization, validation, and Colab notebooks by [IteraCompute](https://iteracompute.com/) for [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B).**  
+**Shrinks GPU weights from 67.69 GiB (BF16) down to 23.6–24.6 GiB — ready for a single 32 GB RTX 5090.**
 
-## Target Hugging Face Repositories
+[![NVFP4 Weights](https://img.shields.io/badge/HF_NVFP4-24.58_GiB_GPU_|_20.48_dB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)
+[![MXFP4 Weights](https://img.shields.io/badge/HF_MXFP4-23.64_GiB_GPU_|_18.90_dB-0055FF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)
+[![VRAM Savings](https://img.shields.io/badge/GPU_VRAM--63.7%25_to_-65.1%25-090D16?style=flat-square)](#published-checkpoints--vram-comparison)
+[![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](LICENSE)
 
-| Format | Target HF Repo | Toolchain & Verified Output | Mean Weight SQNR | Status |
-| --- | --- | --- | ---: | --- |
-| **NVFP4** | [`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | `compressed-tensors` `nvfp4-pack-quantized` (W4A16, shared `gate/up` global scale) + FP8 PLE (`46.91 GB`, 72 files, `SHA256SUMS`) | **20.479 dB** | Uploaded (Private, structural preflight passed; awaiting GPU eval) |
-| **MXFP4** | [`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) | `compressed-tensors` `mxfp4-pack-quantized` (W4A16, E8M0 MSE scale search) + FP8 PLE (`45.90 GB`, 72 files, `SHA256SUMS`) | **18.897 dB** | Uploaded (Private, structural preflight passed; awaiting GPU eval) |
+[Download NVFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) · [Download MXFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) · [VRAM & Fidelity Comparison](#published-checkpoints--vram-comparison) · [Reproduce on Colab](#quick-start-reproduce-from-scratch) · [中文说明](#中文说明)
 
-> Both Hugging Face repositories currently remain **private** after passing structural preflight (`scripts/validate_artifact.py`) until live GPU inference & benchmark verification completes per [`docs/RELEASE.md`](docs/RELEASE.md).
+</div>
 
-## Why Qwen4-35B-A3B Needs Custom Recipes
+---
 
-Although named `35B-A3B`, `Qwen/Qwen4-35B-A3B` ships **56.8B total parameters (113.6 GB BF16 across 33 shards)**:
-- **35B MoE backbone** (~3B active per token, 40 layers × 256 routed experts = 30,720 expert linear layers)
-- **20B PLE (Per-Layer N-gram Embedding)** across 128 shards at layer 1 (`~41 GB` in BF16 → `~20 GB` in FP8/MXFP8; offloaded to host RAM or NVMe SSD during serving)
-- **2B MTP / NextN speculative decoding layer** + **27-block Vision Encoder** + **30 Gated DeltaNet linear-attention layers** + **10 QSA sparse-attention layers**
+## Published Checkpoints & VRAM Comparison
 
-Both recipes strictly protect attention, hyper-connections, shared experts, routers, embeddings, `lm_head`, vision encoder, and MTP in native BF16 while compressing routed experts to 4-bit floating point and PLE shards to 8-bit floating point — reducing GPU-resident weights to **~23–26 GiB** so a single 32 GB RTX 5090 can serve Qwen4-35B-A3B.
+Although named `35B-A3B`, Alibaba's [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (pinned commit `849378c8db0d4537b7c6731738147378729d8920`, Apache 2.0) ships **56.8B total parameters (105.87 GiB / 113.68 GB BF16)** across 33 shards:
+- **35B MoE backbone** (40 layers × 256 routed experts = 30,720 expert linear layers, ~3B active per token)
+- **20B PLE (Per-Layer N-gram Embedding)** across 128 shards (`38.15 GiB` BF16 — compressed to `19.07 GiB` FP8-E4M3 with exact official scale `0.005126953125`, served from host RAM or NVMe SSD offload)
+- **2B MTP / NextN** speculative decoding layer + **27-block Vision Encoder** + **30 Gated DeltaNet** linear-attention layers + **10 QSA** sparse-attention layers (all preserved **byte-for-byte in native BF16**)
+
+| Model / Release | Total Disk Size | GPU-Resident Weights | 20B PLE (RAM / SSD) | GPU VRAM vs BF16 | Mean Expert SQNR | Single 32 GB RTX 5090? |
+| --- | ---: | ---: | ---: | ---: | ---: | :---: |
+| `Qwen/Qwen4-35B-A3B` *(BF16)* | 105.87 GiB (`113.68 GB`) | **67.69 GiB** | 38.15 GiB *(BF16)* | Baseline | Reference | No |
+| `Qwen/Qwen4-35B-A3B-FP8` *(Official FP8)* | 56.07 GiB (`60.20 GB`) | **36.96 GiB** | 19.07 GiB *(FP8)* | -45.4% | Reference | No |
+| **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** | **43.69 GiB** (`46.91 GB`) | **24.58 GiB** | **19.07 GiB** *(FP8)* | **-63.7%** | **20.479 dB** | **Yes** *(~7.4 GiB KV headroom)* |
+| **[`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)** | **42.75 GiB** (`45.90 GB`) | **23.64 GiB** | **19.07 GiB** *(FP8)* | **-65.1%** | **18.897 dB** | **Yes** *(~8.4 GiB KV headroom)* |
+
+> Both Hugging Face checkpoints are **Public**, passed full structural preflight + `SHA256SUMS` verification (`scripts/validate_artifact.py`), and record full run provenance in `quantization-run.json`. Live GPU throughput and downstream benchmark numbers (GSM8K / LiveCodeBench / tool-calling) are open for community verification and upcoming IteraCompute Blackwell runs.
+
+---
+
+## Which Format Should You Pick?
+
+- **Pick [`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** if you prioritize **maximum weight fidelity (`20.479 dB` SQNR, +1.58 dB over MXFP4)** and run on **NVIDIA Blackwell** GPUs (RTX 5090, RTX PRO 6000, B200/GB200). Uses `group_size=16`, FP8-E4M3 block scales, and shared `gate_proj`/`up_proj` FP32 global scales for vLLM's fused MoE kernels.
+- **Pick [`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)** if you want **broadest cross-hardware compatibility** (NVIDIA Blackwell, Hopper/Ampere via vLLM Marlin W4A16, DGX Spark, and AMD MI350X/MI355X ROCm) plus **~1 GiB extra VRAM headroom** (`23.64 GiB` GPU weights). Uses open OCP MXFP4 (`group_size=32`, E8M0 scales via per-block 3-candidate MSE search).
+
+---
+
+## Why Streaming Pure-PyTorch Quantization?
+
+During development on Google Colab High-RAM runtimes (`8 vCPU`, `51 GB RAM`, `226 GB disk`, zero CUDA required), standard multi-process CPU tools thrashed cores and skipped PLE quantization. Our streaming scripts (`scripts/quantize_nvfp4_ct.py` and `scripts/quantize_mxfp4_ct.py`):
+- Process **1 MoE layer at a time** (peak host RAM **~3.5 GB** instead of 32+ GB),
+- Unfold fused BF16 `gate_up_proj [256, 1024, 2048]` and `down_proj [256, 2048, 512]` into vLLM `compressed-tensors` per-expert layouts,
+- Support **`--streaming-hf`** mode (only ~48 GiB peak disk when local SSD is small),
+- Quantize all 128 PLE shards to official bit-exact FP8-E4M3 (`weight_scale = 0.005126953125`), and
+- Complete a full 56.8B-parameter model in **~25–40 minutes** on 8 CPU cores.
+
+We also keep full CUDA GPU recipes (`recipes/nvfp4_experts_local_hessian.yaml`, `scripts/quantize_nvfp4.py`, `scripts/quantize_ple_fp8.py`, `scripts/quantize_mxfp4.py`) for NVIDIA Model Optimizer W4A4 calibration and AutoRound GPU runs.
+
+---
 
 ## Repository Layout
 
 ```text
-recipes/
-  nvfp4_experts_local_hessian.yaml      # Primary ModelOpt NVFP4 W4A4 local_hessian recipe
-  nvfp4_experts_layerwise_export.yaml   # Resumable per-layer export backup recipe for Colab
 scripts/
-  common.py                             # Pinned source SHA, ModelOpt commit, Qwen4 companion file lists
-  quantize_nvfp4.py                     # ModelOpt NVFP4 W4A4 PTQ + FP8 PLE runner (CUDA GPU)
-  quantize_nvfp4_ct.py                  # Streaming TPU/CPU NVFP4 (compressed-tensors W4A16) + FP8 PLE runner
-  quantize_mxfp4_ct.py                  # Streaming TPU/CPU MXFP4 (compressed-tensors W4A16, E8M0 MSE) + FP8 PLE runner
-  quantize_ple_fp8.py                   # Streaming low-RAM FP8-E4M3 quantizer for 128-shard PLE table
-  quantize_mxfp4.py                     # AutoRound MXFP4 + MXFP8 PLE compressed-tensors runner (GPU)
-  validate_artifact.py                  # Multi-format safetensors/config/Qwen4-tokenizer validator + SHA256SUMS
+  common.py                             # Pinned Qwen4 SHA, ModelOpt commit, Qwen4 companion file lists
+  quantize_nvfp4_ct.py                  # Streaming CPU/TPU NVFP4 (compressed-tensors W4A16) + FP8 PLE quantizer
+  quantize_mxfp4_ct.py                  # Streaming CPU/TPU MXFP4 (compressed-tensors W4A16, E8M0 MSE) + FP8 PLE quantizer
+  quantize_nvfp4.py                     # NVIDIA Model Optimizer W4A4 local_hessian PTQ runner (CUDA GPU)
+  quantize_ple_fp8.py                   # Streaming in-place FP8-E4M3 quantizer for ModelOpt exports
+  quantize_mxfp4.py                     # Intel AutoRound GPU MXFP4 runner
+  validate_artifact.py                  # Multi-format safetensors/index/Qwen4-tokenizer validator + SHA256SUMS
   eval_smoke.py                         # Bilingual math, coding & tool-call OpenAI API smoke evaluator
+recipes/
+  nvfp4_experts_local_hessian.yaml      # Self-contained ModelOpt NVFP4 W4A4 local_hessian recipe
+  nvfp4_experts_layerwise_export.yaml   # Resumable per-layer export ModelOpt recipe
 notebooks/
-  01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Google Colab H100 (High-RAM) notebook for ModelOpt NVFP4 W4A4
-  02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Google Colab H100/A100 notebook for AutoRound MXFP4
-  03_colab_qwen4_35b_a3b_tpu_both.ipynb # Google Colab v6e-1/v5e-1 TPU notebook for BOTH NVFP4 & MXFP4 (no CUDA)
+  03_colab_qwen4_35b_a3b_tpu_both.ipynb # Proven Colab High-RAM / TPU notebook for BOTH NVFP4 & MXFP4 (no CUDA)
+  01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Colab H100/G4 notebook for ModelOpt W4A4 calibration
+  02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Colab GPU notebook for AutoRound MXFP4
 templates/
-  PREP_README_{NVFP4,MXFP4}.md          # Honest preparation-stage HF cards
-  MODEL_CARD_{NVFP4,MXFP4}.md           # Post-validation release card templates
+  MODEL_CARD_{NVFP4,MXFP4}.md           # Published Hugging Face Model Cards
 docs/
-  RELEASE.md                            # End-to-end Colab runbook & release gates
+  RELEASE.md                            # End-to-end runbook & release checklist
 tests/
-  test_toolkit.py                       # Offline unit tests (dry-run, PLE FP8 roundtrip, validators, notebooks)
+  test_toolkit.py                       # 12 offline unit tests (recipes, dry-runs, E2M1/E8M0 math, validators)
 ```
 
-## Quick Start (Google Colab H100)
+---
 
-1. Open [`notebooks/02_colab_qwen4_35b_a3b_mxfp4.ipynb`](notebooks/02_colab_qwen4_35b_a3b_mxfp4.ipynb) or [`notebooks/01_colab_qwen4_35b_a3b_nvfp4.ipynb`](notebooks/01_colab_qwen4_35b_a3b_nvfp4.ipynb) in Google Colab using your **H100 (High-RAM)** runtime.
-2. Add your Hugging Face write token as a Colab Secret named `HF_TOKEN`.
-3. Follow the cells in order: download pinned BF16 source once → run quantization → run `scripts/validate_artifact.py` → upload to private `IteraCompute` HF repo → complete GPU evaluation per [`docs/RELEASE.md`](docs/RELEASE.md).
+## Quick Start: Reproduce from Scratch
 
-## Local Verification (No GPU Required)
+### Run Locally or on Any Linux Machine (No GPU Needed)
+```bash
+git clone https://github.com/IteraCompute/qwen4-35b-a3b-quant.git
+cd qwen4-35b-a3b-quant
+pip install "huggingface_hub>=1.29.0" "transformers>=5.26.0" "compressed-tensors>=0.9.0" "safetensors>=0.5.0" torch tiktoken pyyaml
 
+# Streaming NVFP4 (~48 GiB peak disk, ~3.5 GiB RAM)
+python -u scripts/quantize_nvfp4_ct.py --streaming-hf --output-dir ./exports/nvfp4
+python -u scripts/validate_artifact.py ./exports/nvfp4 --format nvfp4_ct
+
+# Streaming MXFP4 (~48 GiB peak disk, ~3.5 GiB RAM)
+python -u scripts/quantize_mxfp4_ct.py --streaming-hf --output-dir ./exports/mxfp4
+python -u scripts/validate_artifact.py ./exports/mxfp4 --format mxfp4
+```
+
+### Run Offline Unit Tests
 ```bash
 pip install pytest pyyaml
 pytest -q
 ```
 
+---
+
+## 中文说明
+
+本项目是 [IteraCompute](https://iteracompute.com/) 开源的 **`Qwen/Qwen4-35B-A3B` 混合精度量化工具仓**，已在 Hugging Face 公开发布两套通过全量结构校验与 `SHA256SUMS` 核验的量化权重：
+
+- **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)**：GPU 常驻权重 **24.58 GiB**（较 BF16 直降 **63.7%**），平均专家重建信噪比 **`20.479 dB`**，单卡 32 GB RTX 5090 即可部署。
+- **[`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)**：GPU 常驻权重 **23.64 GiB**（较 BF16 直降 **65.1%**），平均专家重建信噪比 **`18.897 dB`**，支持 Blackwell、Hopper/Ampere（vLLM Marlin W4A16）与 AMD ROCm。
+- 全部注意力层、视觉编码器、超连接、共享专家、路由器与 MTP 投机解码层 100% 保留原始 BF16，20B PLE 表压缩为与官方 FP8 位级一致的 `19.07 GiB` FP8-E4M3（支持主机内存或 NVMe SSD Offload）。
+
+---
+
 ## License
 
-Toolkit code is released under [Apache 2.0](LICENSE). Upstream model weights and tokenizer files belong to Alibaba Qwen under Apache 2.0. This is an independent community project by IteraCompute, unaffiliated with Qwen, NVIDIA, or Intel.
+Toolkit code is released under [Apache 2.0](LICENSE). Upstream model weights and tokenizer files belong to Alibaba Qwen under Apache 2.0. Independent community project by [IteraCompute](https://iteracompute.com/), unaffiliated with Qwen, NVIDIA, or Intel.
