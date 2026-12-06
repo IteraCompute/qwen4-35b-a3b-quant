@@ -30,14 +30,16 @@ recipes/
   nvfp4_experts_layerwise_export.yaml   # Resumable per-layer export backup recipe for Colab
 scripts/
   common.py                             # Pinned source SHA, ModelOpt commit, Qwen4 companion file lists
-  quantize_nvfp4.py                     # ModelOpt NVFP4 PTQ + FP8 PLE + provenance runner
+  quantize_nvfp4.py                     # ModelOpt NVFP4 W4A4 PTQ + FP8 PLE runner (CUDA GPU)
+  quantize_nvfp4_ct.py                  # Streaming TPU/CPU NVFP4 (compressed-tensors W4A16) + FP8 PLE runner
   quantize_ple_fp8.py                   # Streaming low-RAM FP8-E4M3 quantizer for 128-shard PLE table
-  quantize_mxfp4.py                     # AutoRound MXFP4 + MXFP8 PLE compressed-tensors runner
-  validate_artifact.py                  # Dual-format safetensors/config/Qwen4-tokenizer validator + SHA256SUMS
+  quantize_mxfp4.py                     # AutoRound MXFP4 + MXFP8 PLE compressed-tensors runner (GPU/TPU/CPU)
+  validate_artifact.py                  # Multi-format safetensors/config/Qwen4-tokenizer validator + SHA256SUMS
   eval_smoke.py                         # Bilingual math, coding & tool-call OpenAI API smoke evaluator
 notebooks/
-  01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Google Colab H100 (High-RAM) notebook for NVFP4
-  02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Google Colab H100/A100 notebook for MXFP4
+  01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Google Colab H100 (High-RAM) notebook for ModelOpt NVFP4 W4A4
+  02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Google Colab H100/A100 notebook for AutoRound MXFP4
+  03_colab_qwen4_35b_a3b_tpu_both.ipynb # Google Colab v6e-1/v5e-1 TPU notebook for BOTH NVFP4 & MXFP4 (no CUDA)
 templates/
   PREP_README_{NVFP4,MXFP4}.md          # Honest preparation-stage HF cards
   MODEL_CARD_{NVFP4,MXFP4}.md           # Post-validation release card templates

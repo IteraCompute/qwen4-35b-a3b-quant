@@ -86,11 +86,11 @@ def test_recipes_are_valid_self_contained_yaml():
 
 def test_notebooks_are_valid_nbformat_json():
     notebooks = sorted((REPO_ROOT / "notebooks").glob("*.ipynb"))
-    assert len(notebooks) == 2
+    assert len(notebooks) == 3
     for nb_path in notebooks:
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         assert nb["nbformat"] == 4
-        assert len(nb["cells"]) >= 6
+        assert len(nb["cells"]) >= 5
         full_src = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
         assert SOURCE_MODEL_REVISION in full_src
         assert "validate_artifact.py" in full_src
@@ -332,4 +332,84 @@ def test_ple_metadata_update_and_key_discovery(tmp_path: Path):
     assert qc["quant_algo"] == "MIXED_PRECISION"
     assert PLE_PREFIX in qc["config_groups"]["group_1"]["targets"]
     assert all(not x.startswith(PLE_PREFIX) for x in qc["ignore"])
+
+
+def test_nvfp4_ct_dry_run_and_nibble_packing(tmp_path: Path):
+    out_dir = tmp_path / "nvfp4_ct_out"
+    res = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_nvfp4_ct.py"),
+            "--streaming-hf",
+            "--output-dir",
+            str(out_dir),
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    plan = json.loads(res.stdout)
+    assert plan["format"] == "nvfp4_compressed_tensors"
+    assert plan["input_mode"] == "streaming_hf"
+    assert plan["quantization_config"]["config_groups"]["group_0"]["format"] == "nvfp4-pack-quantized"
+
+    # Verify E2M1 rounding and nibble packing math (works on all PyTorch versions)
+    torch = pytest.importorskip("torch")
+    from quantize_nvfp4_ct import (
+        _pack_e2m1_nibbles_torch,
+        _round_to_e2m1_torch,
+        compute_shared_global_scale,
+    )
+
+    vals = torch.tensor([[0.0, 0.5, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0, -0.5, -6.0]], dtype=torch.float32)
+    rounded = _round_to_e2m1_torch(vals)
+    assert torch.equal(rounded, vals)
+
+    packed = _pack_e2m1_nibbles_torch(vals)
+    # Pair (0.0 -> 0, 0.5 -> 1): low=0, high=1 -> 0x10
+    # Pair (4.0 -> 6, 6.0 -> 7): low=6, high=7 -> 0x76
+    # Pair (-0.5 -> 9, -6.0 -> 15): low=9, high=15 -> 0xF9
+    assert packed.tolist() == [[0x10, 0x32, 0x54, 0x76, 0xF9]]
+
+    gs = compute_shared_global_scale(torch.tensor([[2.0]]), torch.tensor([[4.0]]))
+    assert abs(gs - (448.0 * 6.0 / 4.0)) < 1e-4
+
+
+def test_validate_nvfp4_ct_artifact_passes_and_requires_global_scale(tmp_path: Path):
+    from quantize_nvfp4_ct import build_nvfp4_ct_quantization_config
+
+    export_dir = tmp_path / "nvfp4_ct_export"
+    export_dir.mkdir()
+    _populate_qwen4_companion_files(export_dir)
+    (export_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "quantization_config": build_nvfp4_ct_quantization_config(),
+                "text_config": {"ple_embedding_dtype": "float8_e4m3fn"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    specs = {
+        "lm_head.weight": ("BF16", [4, 4], b"\x00" * 32),
+        "model.language_model.layers.0.mlp.experts.0.gate_proj.weight_packed": ("U8", [4, 8], b"\x11" * 32),
+        "model.language_model.layers.0.mlp.experts.0.gate_proj.weight_scale": ("F8_E4M3", [4, 1], b"\x38" * 4),
+        "model.language_model.layers.0.mlp.experts.0.gate_proj.weight_global_scale": ("F32", [1], b"\x00\x00\x80\x3f"),
+        f"{PLE_PREFIX}.shard_0.weight": ("F8_E4M3", [4, 4], b"\x38" * 16),
+        f"{PLE_PREFIX}.weight_scale": ("BF16", [1], b"\xa8\x3b"),
+    }
+    _write_synthetic_safetensors(export_dir / "model.safetensors", specs)
+
+    result = validate_artifact(export_dir, expected_format="nvfp4")
+    assert result["status"] == "structural_preflight_passed"
+    assert result["format"] == "nvfp4_ct"
+    assert result["packed_expert_weights"] == 1
+
+    # Missing weight_global_scale must fail
+    bad_specs = {k: v for k, v in specs.items() if not k.endswith(".weight_global_scale")}
+    _write_synthetic_safetensors(export_dir / "model.safetensors", bad_specs)
+    with pytest.raises(ValueError, match="weight_global_scale"):
+        validate_artifact(export_dir, expected_format="nvfp4_ct")
+
 

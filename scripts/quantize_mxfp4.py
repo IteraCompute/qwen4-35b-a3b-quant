@@ -116,6 +116,19 @@ def build_command(args: argparse.Namespace, source_path: Path | str) -> list[str
     return cmd
 
 
+def _resolve_default_device_map(explicit: str | None) -> str | None:
+    if explicit is not None:
+        return explicit
+    try:
+        import torch
+
+        if not torch.cuda.is_available():
+            return "cpu"
+    except Exception:
+        return "cpu"
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model-id", default=SOURCE_MODEL_ID)
@@ -186,6 +199,7 @@ def main() -> None:
         if config.get("quantization_config"):
             raise ValueError("Start from the original unquantized BF16 checkpoint")
 
+        args.device_map = _resolve_default_device_map(args.device_map)
         args.output_dir.mkdir(parents=True, exist_ok=True)
         command = build_command(args, source_path)
         subprocess.run(command, check=True)

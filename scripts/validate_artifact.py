@@ -51,6 +51,12 @@ def detect_format(config: dict) -> str:
     if method == "modelopt":
         return "nvfp4"
     if method == "compressed-tensors":
+        groups = quant.get("config_groups", {})
+        if any(
+            isinstance(g, dict) and g.get("format") == "nvfp4-pack-quantized"
+            for g in groups.values()
+        ):
+            return "nvfp4_ct"
         return "mxfp4"
     raise ValueError(
         f"Unsupported or missing quantization_config.quant_method: {method!r}"
@@ -83,8 +89,13 @@ def validate_artifact(
     json.loads((directory / "quantization-run.json").read_text(encoding="utf-8"))
 
     detected = detect_format(config)
-    if expected_format != "auto" and detected != expected_format:
-        raise ValueError(f"Expected format {expected_format!r}, detected {detected!r}")
+    if expected_format != "auto":
+        if expected_format == "nvfp4" and detected in ("nvfp4", "nvfp4_ct"):
+            pass
+        elif detected != expected_format:
+            raise ValueError(
+                f"Expected format {expected_format!r}, detected {detected!r}"
+            )
 
     shards = sorted(directory.glob("*.safetensors"))
     if not shards:
@@ -159,6 +170,46 @@ def validate_artifact(
             if f"{PLE_PREFIX}.weight_scale" not in tensors:
                 raise ValueError(f"Missing scalar PLE scale: {PLE_PREFIX}.weight_scale")
 
+    elif detected == "nvfp4_ct":
+        packed = [
+            name
+            for name, (_, info) in tensors.items()
+            if ".mlp.experts." in name
+            and name.endswith(".weight_packed")
+            and info.get("dtype") == "U8"
+        ]
+        if not packed:
+            raise ValueError(
+                "No packed uint8 NVFP4 expert weights (*.weight_packed) found"
+            )
+        for name in packed:
+            base = name.removesuffix(".weight_packed")
+            scale_key = f"{base}.weight_scale"
+            gscale_key = f"{base}.weight_global_scale"
+            if scale_key not in tensors:
+                raise ValueError(f"Missing NVFP4-CT scale tensor: {scale_key}")
+            if tensors[scale_key][1].get("dtype") != "F8_E4M3":
+                raise ValueError(
+                    f"Expected F8_E4M3 weight_scale for {scale_key}, got {tensors[scale_key][1].get('dtype')}"
+                )
+            if gscale_key not in tensors:
+                raise ValueError(f"Missing NVFP4-CT global scale tensor: {gscale_key}")
+
+        if require_ple_quantized and ple_tensors:
+            non_fp8 = [
+                k for k, info in ple_tensors.items() if info.get("dtype") != "F8_E4M3"
+            ]
+            if non_fp8:
+                raise ValueError(
+                    f"Expected FP8-E4M3 PLE shards, found non-FP8 tensors: {non_fp8[:3]}"
+                )
+            if f"{PLE_PREFIX}.weight_scale" not in tensors:
+                raise ValueError(f"Missing scalar PLE scale: {PLE_PREFIX}.weight_scale")
+            if config.get("text_config", {}).get("ple_embedding_dtype") != "float8_e4m3fn":
+                raise ValueError(
+                    "Expected text_config.ple_embedding_dtype == 'float8_e4m3fn' for FP8 PLE"
+                )
+
     else:  # mxfp4 (compressed-tensors)
         packed = [
             name
@@ -218,7 +269,7 @@ def main() -> None:
     parser.add_argument("directory", type=Path)
     parser.add_argument(
         "--format",
-        choices=("auto", "nvfp4", "mxfp4"),
+        choices=("auto", "nvfp4", "nvfp4_ct", "mxfp4"),
         default="auto",
     )
     parser.add_argument(
