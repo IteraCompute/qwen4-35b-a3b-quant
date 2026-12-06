@@ -2,36 +2,37 @@
 license: apache-2.0
 base_model: Qwen/Qwen4-35B-A3B
 base_model_relation: quantized
-library_name: transformers
+library_name: vllm
 pipeline_tag: image-text-to-text
 tags:
   - qwen4
   - qwen4_moe
   - mxfp4
   - compressed-tensors
-  - auto-round
   - quantized
+  - w4a16
   - vllm
 ---
 
 # IteraCompute Qwen4-35B-A3B MXFP4
 
-> Replace every `<PLACEHOLDER>` with verified measured values before switching this repository to public.
+Post-training mixed-precision **MXFP4 (`compressed-tensors`, W4A16, E8M0 MSE scale search) + FP8 PLE** checkpoint of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (pinned commit `849378c8db0d4537b7c6731738147378729d8920`, Apache 2.0), produced by [IteraCompute](https://iteracompute.com/) using our open-source toolkit [`IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant).
 
-Mixed-precision **MXFP4 + MXFP8 PLE** (`compressed-tensors`) checkpoint of [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (pinned revision `849378c8db0d4537b7c6731738147378729d8920`) produced by [IteraCompute](https://iteracompute.com/) with [Intel AutoRound](https://github.com/intel/auto-round) (`--format llm_compressor`) and reproducible scripts in [`IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant).
+中文：**IteraCompute Qwen4-35B-A3B MXFP4 混合精度量化版**（`compressed-tensors` `mxfp4-pack-quantized` W4A16 格式 + 官方同尺度 FP8-E4M3 20B PLE 表）。40 层共 30,720 个路由专家矩阵均采用 OCP MXFP4 量化（`group_size=32`，逐块最优 E8M0 指数 MSE 搜索），兼容 NVIDIA Blackwell 原生 FP4、Hopper/Ampere（vLLM Marlin W4A16）与 AMD MI350X/MI355X（ROCm），注意力、视觉编码器、超连接、共享专家与 MTP 投机解码层完整保留 BF16。
 
-中文：**IteraCompute Qwen4-35B-A3B MXFP4 混合精度量化版**（`compressed-tensors` 格式），面向更广泛的推理硬件生态：支持 NVIDIA Blackwell 原生 FP4、NVIDIA Hopper/Ampere（通过 vLLM Marlin W4A16 运行）及 AMD MI350X/MI355X（ROCm）。路由专家采用 MXFP4，20B PLE N-gram 表采用 MXFP8，注意力、视觉编码器、超连接与 MTP 投机解码层完整保留 BF16。
+> **Validation Status:** Structural safetensors/index preflight (`scripts/validate_artifact.py`), `SHA256SUMS` verification, and weight-reconstruction SQNR (`18.897 dB` across all 30,720 routed expert matrices) have **passed**. Live GPU inference throughput and end-to-end benchmark evaluation on vLLM are pending before public release.
 
 ## Checkpoint Summary
 
-| Item | Value |
+| Item | Verified Value |
 | --- | --- |
-| Source model | `Qwen/Qwen4-35B-A3B` (`849378c8db0d4537b7c6731738147378729d8920`) |
-| Quantization method | Intel AutoRound (`<AUTOROUND_VERSION>`) — `<MODE>` |
-| Routed experts | MXFP4 (`group_size=32`, E2M1 + uint8 E8M0 scales) |
-| PLE n-gram table | MXFP8 (`group_size=32`, `128` shards) |
-| Preserved BF16 | `mtp`, `self_attn`, `linear_attn`, `shared_expert`, `mlp.gate`, `shared_expert_gate`, `hyper_connection`, `ple.{conv1d,key_proj,value_proj,norm_}`, `visual`, `embed_tokens`, `lm_head` |
-| Total checkpoint size | `<TOTAL_GIB>` GiB (`<SHARD_COUNT>` shards) |
+| Source model | [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (`849378c8db0d4537b7c6731738147378729d8920`) |
+| Quantization format | `compressed-tensors` — `mxfp4-pack-quantized` (W4A16, `group_size=32`, `uint8` E8M0 power-of-2 block scales via 3-candidate MSE search) |
+| Quantized routed experts | 40 MoE layers × 256 experts × 3 projections = **30,720 matrices** |
+| Mean expert weight SQNR | **18.897 dB** |
+| 20B PLE n-gram table | 128 shards quantized to **FP8-E4M3** (`weight_scale = 0.005126953125`, `text_config.ple_embedding_dtype = "float8_e4m3fn"`) |
+| Preserved in BF16 | `linear_attn` (30 Gated DeltaNet layers), `self_attn` (10 QSA layers + indexer), `hyper_connection`, `shared_expert`, routers/gates, norms, `embed_tokens`, `lm_head`, 27-block `visual` encoder, 31 `mtp` tensors |
+| Total checkpoint size | **42.75 GiB (45.90 GB)** across 47 safetensors shards (`40` expert shards + `5` FP8 PLE shards + `2` BF16 shards); ~22.7 GiB GPU weights + ~20.0 GiB host/SSD-offloadable PLE |
 | License | Apache 2.0 (inherited from `Qwen/Qwen4-35B-A3B`) |
 
 ## Download and Verify
@@ -53,23 +54,21 @@ docker run --gpus all --ipc=host -p 8000:8000 \
   --trust-remote-code \
   --tensor-parallel-size 1 \
   --enable-prefix-caching \
-  --max-model-len <VERIFIED_MAX_LEN> \
+  --max-model-len 65536 \
   --kv-cache-dtype fp8 \
+  --moe-backend marlin \
   --enable-auto-tool-choice \
   --tool-call-parser qwen4 \
   --reasoning-parser qwen4 \
   --speculative-config '{"method":"mtp","num_speculative_tokens":3,"index_share_for_mtp_iteration":true}'
 ```
 
-On non-Blackwell NVIDIA GPUs (Hopper/Ampere), add `--moe-backend marlin` if vLLM does not automatically select Marlin W4A16. To keep the ~20 GB PLE table on NVMe SSD, add `--engram-config '{"disk_offload":true}'`.
+To keep the ~20 GiB FP8 PLE table on NVMe SSD (e.g. single-card 32 GB RTX 5090 or DGX Spark), add `--engram-config '{"disk_offload":true}'`.
 
-## Evaluation (Measured on `<TEST_GPU>`)
+## Provenance & Reproducibility
 
-| Benchmark | Protocol | BF16 / Official FP8 Ref | IteraCompute MXFP4 | Recovery |
-| --- | --- | ---: | ---: | ---: |
-| GSM8K | `<PROTOCOL>` | `<REF>` | `<MXFP4>` | `<PCT>` |
-| Bilingual / Tool-Call Smoke | `scripts/eval_smoke.py` | `<REF>` | `<MXFP4>` | `<PCT>` |
+- Full run metadata and package versions are recorded in [`quantization-run.json`](quantization-run.json).
+- Reproducible quantization and validation scripts: [`IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant) (`scripts/quantize_mxfp4_ct.py`, `scripts/validate_artifact.py`).
+- Companion NVFP4 build: [`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4).
 
-## Provenance & License
-
-Derived from [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) under the [Apache 2.0 License](LICENSE). See `quantization-run.json` and [`IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant) for full reproducibility metadata. Independent community distribution by IteraCompute, unaffiliated with Qwen or Intel.
+Independent community quantization by [IteraCompute](https://iteracompute.com/), unaffiliated with Qwen. Licensed under [Apache 2.0](LICENSE).

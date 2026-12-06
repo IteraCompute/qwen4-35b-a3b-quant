@@ -6,12 +6,12 @@ Reproducible quantization recipes, single-GPU Google Colab H100 notebooks, strea
 
 ## Target Hugging Face Repositories
 
-| Format | Target HF Repo | Toolchain | Target Hardware & Engines |
-| --- | --- | --- | --- |
-| **NVFP4** | [`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | NVIDIA Model Optimizer (`56e8d564db99`) + streaming FP8 PLE | NVIDIA Blackwell (RTX 5090 32 GB, RTX PRO 6000, B200/GB200/GB300) via vLLM (`modelopt_mixed`) & SGLang |
-| **MXFP4** | [`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) | Intel AutoRound (`>=0.17.0`, `compressed-tensors`) | NVIDIA Blackwell (native FP4), Hopper/Ampere (vLLM Marlin W4A16), AMD MI350X/MI355X (ROCm) |
+| Format | Target HF Repo | Toolchain & Verified Output | Mean Weight SQNR | Status |
+| --- | --- | --- | ---: | --- |
+| **NVFP4** | [`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | `compressed-tensors` `nvfp4-pack-quantized` (W4A16, shared `gate/up` global scale) + FP8 PLE (`46.91 GB`, 72 files, `SHA256SUMS`) | **20.479 dB** | Uploaded (Private, structural preflight passed; awaiting GPU eval) |
+| **MXFP4** | [`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) | `compressed-tensors` `mxfp4-pack-quantized` (W4A16, E8M0 MSE scale search) + FP8 PLE (`45.90 GB`, 72 files, `SHA256SUMS`) | **18.897 dB** | Uploaded (Private, structural preflight passed; awaiting GPU eval) |
 
-> Both Hugging Face repositories start in **private preparation mode** until quantization, structural preflight, and GPU inference evaluation are complete.
+> Both Hugging Face repositories currently remain **private** after passing structural preflight (`scripts/validate_artifact.py`) until live GPU inference & benchmark verification completes per [`docs/RELEASE.md`](docs/RELEASE.md).
 
 ## Why Qwen4-35B-A3B Needs Custom Recipes
 
