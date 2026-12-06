@@ -1,0 +1,66 @@
+# Resumable low-memory NVIDIA Model Optimizer PTQ recipe for Qwen/Qwen4-35B-A3B.
+# Uses layerwise max calibration with per-layer streaming export (`export_dir`),
+# allowing an interrupted Google Colab session to resume from the last exported layer.
+#
+# modelopt-schema: modelopt.recipe.config.ModelOptPTQRecipe
+
+metadata:
+  description: >-
+    Qwen4-35B-A3B routed experts only NVFP4 W4A4 (group_size=16) with resumable
+    layerwise streaming export for single-GPU Colab H100 runs. Attention, vision
+    encoder, hyper-connections, shared experts, routers, embeddings, lm_head,
+    and MTP stay BF16. Run `scripts/quantize_ple_fp8.py` afterwards for FP8 PLE.
+
+quantize:
+  algorithm:
+    method: max
+    layerwise:
+      enable: true
+      get_qdq_activations_from_prev_layer: false
+      calib_mutates_weights: false
+      # Replaced at runtime by hf_ptq.py with --export_path
+      export_dir: /tmp/modelopt_layerwise_export
+  quant_cfg:
+    - quantizer_name: '*'
+      enable: false
+    - quantizer_name: 'model.language_model.layers.*.mlp.experts.*weight_quantizer'
+      cfg:
+        num_bits: e2m1
+        block_sizes:
+          -1: 16
+          type: dynamic
+          scale_bits: e4m3
+    - quantizer_name: 'model.language_model.layers.*.mlp.experts.*input_quantizer'
+      cfg:
+        num_bits: e2m1
+        block_sizes:
+          -1: 16
+          type: dynamic
+          scale_bits: e4m3
+    # Explicit safety guards
+    - quantizer_name: '*mtp.*'
+      enable: false
+    - quantizer_name: '*visual*'
+      enable: false
+    - quantizer_name: '*linear_attn*'
+      enable: false
+    - quantizer_name: '*self_attn*'
+      enable: false
+    - quantizer_name: '*shared_expert*'
+      enable: false
+    - quantizer_name: '*mlp.gate*'
+      enable: false
+    - quantizer_name: '*hyper_connection*'
+      enable: false
+    - quantizer_name: '*ple*'
+      enable: false
+    - quantizer_name: '*lm_head*'
+      enable: false
+    - quantizer_name: '*embed_tokens*'
+      enable: false
+    - parent_class: 'nn.Embedding'
+      quantizer_name: '*'
+      enable: false
+    - parent_class: 'nn.LayerNorm'
+      quantizer_name: '*'
+      enable: false

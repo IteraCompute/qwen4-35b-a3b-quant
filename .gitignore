@@ -1,0 +1,35 @@
+# Python & tooling
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+venv/
+.ruff_cache/
+
+# Model weights, caches, and large quantization artifacts
+artifacts/
+exports/
+checkpoints/
+offload/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.gguf
+*.tar
+*.tar.gz
+*.zip
+.hf_cache/
+Model-Optimizer/
+
+# Secrets & local env
+.env
+.env.*
+*.token
+hf_token*
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.ipynb_checkpoints/

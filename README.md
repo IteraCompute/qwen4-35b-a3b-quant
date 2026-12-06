@@ -1,0 +1,65 @@
+# Qwen4-35B-A3B Quantization Toolkit (NVFP4 & MXFP4)
+
+Reproducible quantization recipes, single-GPU Google Colab H100 notebooks, streaming FP8 PLE post-processing, and structural validation tooling by [IteraCompute](https://iteracompute.com/) for [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) (Apache 2.0).
+
+中文：本项目是 [IteraCompute](https://iteracompute.com/) 用于量化 [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) 的开源工具链，提供 **NVFP4** 与 **MXFP4** 两个混合精度版本的完整配方、Google Colab H100 一键执行 Notebook、PLE 20B 查表层流式 FP8 量化脚本、产物结构预检与推理冒烟评测脚本。
+
+## Target Hugging Face Repositories
+
+| Format | Target HF Repo | Toolchain | Target Hardware & Engines |
+| --- | --- | --- | --- |
+| **NVFP4** | [`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | NVIDIA Model Optimizer (`56e8d564db99`) + streaming FP8 PLE | NVIDIA Blackwell (RTX 5090 32 GB, RTX PRO 6000, B200/GB200/GB300) via vLLM (`modelopt_mixed`) & SGLang |
+| **MXFP4** | [`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) | Intel AutoRound (`>=0.17.0`, `compressed-tensors`) | NVIDIA Blackwell (native FP4), Hopper/Ampere (vLLM Marlin W4A16), AMD MI350X/MI355X (ROCm) |
+
+> Both Hugging Face repositories start in **private preparation mode** until quantization, structural preflight, and GPU inference evaluation are complete.
+
+## Why Qwen4-35B-A3B Needs Custom Recipes
+
+Although named `35B-A3B`, `Qwen/Qwen4-35B-A3B` ships **56.8B total parameters (113.6 GB BF16 across 33 shards)**:
+- **35B MoE backbone** (~3B active per token, 40 layers × 256 routed experts = 30,720 expert linear layers)
+- **20B PLE (Per-Layer N-gram Embedding)** across 128 shards at layer 1 (`~41 GB` in BF16 → `~20 GB` in FP8/MXFP8; offloaded to host RAM or NVMe SSD during serving)
+- **2B MTP / NextN speculative decoding layer** + **27-block Vision Encoder** + **30 Gated DeltaNet linear-attention layers** + **10 QSA sparse-attention layers**
+
+Both recipes strictly protect attention, hyper-connections, shared experts, routers, embeddings, `lm_head`, vision encoder, and MTP in native BF16 while compressing routed experts to 4-bit floating point and PLE shards to 8-bit floating point — reducing GPU-resident weights to **~23–26 GiB** so a single 32 GB RTX 5090 can serve Qwen4-35B-A3B.
+
+## Repository Layout
+
+```text
+recipes/
+  nvfp4_experts_local_hessian.yaml      # Primary ModelOpt NVFP4 W4A4 local_hessian recipe
+  nvfp4_experts_layerwise_export.yaml   # Resumable per-layer export backup recipe for Colab
+scripts/
+  common.py                             # Pinned source SHA, ModelOpt commit, Qwen4 companion file lists
+  quantize_nvfp4.py                     # ModelOpt NVFP4 PTQ + FP8 PLE + provenance runner
+  quantize_ple_fp8.py                   # Streaming low-RAM FP8-E4M3 quantizer for 128-shard PLE table
+  quantize_mxfp4.py                     # AutoRound MXFP4 + MXFP8 PLE compressed-tensors runner
+  validate_artifact.py                  # Dual-format safetensors/config/Qwen4-tokenizer validator + SHA256SUMS
+  eval_smoke.py                         # Bilingual math, coding & tool-call OpenAI API smoke evaluator
+notebooks/
+  01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Google Colab H100 (High-RAM) notebook for NVFP4
+  02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Google Colab H100/A100 notebook for MXFP4
+templates/
+  PREP_README_{NVFP4,MXFP4}.md          # Honest preparation-stage HF cards
+  MODEL_CARD_{NVFP4,MXFP4}.md           # Post-validation release card templates
+docs/
+  RELEASE.md                            # End-to-end Colab runbook & release gates
+tests/
+  test_toolkit.py                       # Offline unit tests (dry-run, PLE FP8 roundtrip, validators, notebooks)
+```
+
+## Quick Start (Google Colab H100)
+
+1. Open [`notebooks/02_colab_qwen4_35b_a3b_mxfp4.ipynb`](notebooks/02_colab_qwen4_35b_a3b_mxfp4.ipynb) or [`notebooks/01_colab_qwen4_35b_a3b_nvfp4.ipynb`](notebooks/01_colab_qwen4_35b_a3b_nvfp4.ipynb) in Google Colab using your **H100 (High-RAM)** runtime.
+2. Add your Hugging Face write token as a Colab Secret named `HF_TOKEN`.
+3. Follow the cells in order: download pinned BF16 source once → run quantization → run `scripts/validate_artifact.py` → upload to private `IteraCompute` HF repo → complete GPU evaluation per [`docs/RELEASE.md`](docs/RELEASE.md).
+
+## Local Verification (No GPU Required)
+
+```bash
+pip install pytest pyyaml
+pytest -q
+```
+
+## License
+
+Toolkit code is released under [Apache 2.0](LICENSE). Upstream model weights and tokenizer files belong to Alibaba Qwen under Apache 2.0. This is an independent community project by IteraCompute, unaffiliated with Qwen, NVIDIA, or Intel.

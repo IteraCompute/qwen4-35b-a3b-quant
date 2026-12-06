@@ -1,0 +1,74 @@
+# Self-contained NVIDIA Model Optimizer PTQ recipe for Qwen/Qwen4-35B-A3B.
+# Quantizes only the 40 MoE layers' routed experts (30,720 linear projections)
+# to NVFP4 W4A4 (group_size=16, FP8-E4M3 block scales) using local-Hessian
+# weight calibration with layerwise QDQ activation propagation.
+#
+# Protected in BF16:
+#   - 30 Gated DeltaNet linear-attention layers & 10 QSA sparse-attention layers
+#   - 4-stream gated residual hyper-connections
+#   - Shared experts, MoE routers/gates, LayerNorms, token embeddings, lm_head
+#   - 27-block vision encoder & 31 MTP/NextN tensors
+#
+# Note: The 128-shard PLE n-gram embedding table (layers.1.ple.ple_embedding.ngram_embedding)
+# is quantized to FP8-E4M3 in the deterministic streaming post-pass (`scripts/quantize_ple_fp8.py`)
+# because nn.Embedding is disabled in ModelOpt linear quantization by default.
+#
+# modelopt-schema: modelopt.recipe.config.ModelOptPTQRecipe
+
+metadata:
+  description: >-
+    Qwen4-35B-A3B routed experts only NVFP4 W4A4 (group_size=16) with local_hessian
+    scale sweep and layerwise QDQ activation propagation. Attention, vision encoder,
+    hyper-connections, shared experts, routers, embeddings, lm_head, and MTP stay BF16.
+
+quantize:
+  algorithm:
+    method: local_hessian
+    fp8_scale_sweep: true
+    layerwise:
+      enable: true
+      get_qdq_activations_from_prev_layer: true
+  quant_cfg:
+    - quantizer_name: '*'
+      enable: false
+    - quantizer_name: 'model.language_model.layers.*.mlp.experts.*weight_quantizer'
+      cfg:
+        num_bits: e2m1
+        block_sizes:
+          -1: 16
+          type: static
+          scale_bits: e4m3
+    - quantizer_name: 'model.language_model.layers.*.mlp.experts.*input_quantizer'
+      cfg:
+        num_bits: e2m1
+        block_sizes:
+          -1: 16
+          type: dynamic
+          scale_bits: e4m3
+    # Explicit safety guards so sensitive modules can never be matched
+    - quantizer_name: '*mtp.*'
+      enable: false
+    - quantizer_name: '*visual*'
+      enable: false
+    - quantizer_name: '*linear_attn*'
+      enable: false
+    - quantizer_name: '*self_attn*'
+      enable: false
+    - quantizer_name: '*shared_expert*'
+      enable: false
+    - quantizer_name: '*mlp.gate*'
+      enable: false
+    - quantizer_name: '*hyper_connection*'
+      enable: false
+    - quantizer_name: '*ple*'
+      enable: false
+    - quantizer_name: '*lm_head*'
+      enable: false
+    - quantizer_name: '*embed_tokens*'
+      enable: false
+    - parent_class: 'nn.Embedding'
+      quantizer_name: '*'
+      enable: false
+    - parent_class: 'nn.LayerNorm'
+      quantizer_name: '*'
+      enable: false

@@ -1,0 +1,335 @@
+"""Offline unit tests for Qwen4-35B-A3B NVFP4 & MXFP4 quantization toolkit."""
+
+from __future__ import annotations
+
+import json
+import struct
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+import yaml
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+sys.path.insert(0, str(SCRIPTS_DIR))
+
+from common import (  # noqa: E402
+    MODELOPT_COMMIT,
+    PLE_PREFIX,
+    QWEN4_REQUIRED_EXPORT_FILES,
+    SOURCE_MODEL_ID,
+    SOURCE_MODEL_REVISION,
+)
+from validate_artifact import validate_artifact, write_checksums  # noqa: E402
+
+
+def _write_synthetic_safetensors(path: Path, specs: dict[str, tuple[str, list[int], bytes]]) -> None:
+    """Write a structurally valid safetensors file without requiring torch/safetensors."""
+    header = {}
+    chunks = []
+    offset = 0
+    for name, (dtype, shape, raw) in specs.items():
+        header[name] = {
+            "dtype": dtype,
+            "shape": shape,
+            "data_offsets": [offset, offset + len(raw)],
+        }
+        chunks.append(raw)
+        offset += len(raw)
+    header_bytes = json.dumps(header).encode("utf-8")
+    with path.open("wb") as handle:
+        handle.write(struct.pack("<Q", len(header_bytes)))
+        handle.write(header_bytes)
+        for chunk in chunks:
+            handle.write(chunk)
+
+
+def _populate_qwen4_companion_files(export_dir: Path) -> None:
+    for fname in QWEN4_REQUIRED_EXPORT_FILES:
+        path = export_dir / fname
+        if fname.endswith(".json"):
+            if not path.exists():
+                path.write_text("{}", encoding="utf-8")
+        else:
+            path.write_text("placeholder", encoding="utf-8")
+
+
+def _make_fake_modelopt_repo(tmp_path: Path) -> tuple[Path, str]:
+    repo = tmp_path / "Model-Optimizer"
+    script = repo / "examples" / "hf_ptq" / "hf_ptq.py"
+    script.parent.mkdir(parents=True)
+    script.write_text("print('stub')\n", encoding="utf-8")
+    subprocess.run(["git", "init"], cwd=repo, check=True, capture_output=True)
+    subprocess.run(["git", "config", "user.email", "ci@iteracompute.com"], cwd=repo, check=True)
+    subprocess.run(["git", "config", "user.name", "CI"], cwd=repo, check=True)
+    subprocess.run(["git", "add", "."], cwd=repo, check=True)
+    subprocess.run(["git", "commit", "-m", "stub"], cwd=repo, check=True, capture_output=True)
+    sha = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    return repo, sha
+
+
+def test_recipes_are_valid_self_contained_yaml():
+    for name in ("nvfp4_experts_local_hessian.yaml", "nvfp4_experts_layerwise_export.yaml"):
+        path = REPO_ROOT / "recipes" / name
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        assert "imports" not in data, f"{name} must be self-contained without relative imports"
+        assert "quantize" in data
+        qcfg = data["quantize"]["quant_cfg"]
+        names = [entry.get("quantizer_name") for entry in qcfg]
+        assert "*" in names
+        assert "model.language_model.layers.*.mlp.experts.*weight_quantizer" in names
+        assert "*mtp.*" in names
+        assert "*visual*" in names
+
+
+def test_notebooks_are_valid_nbformat_json():
+    notebooks = sorted((REPO_ROOT / "notebooks").glob("*.ipynb"))
+    assert len(notebooks) == 2
+    for nb_path in notebooks:
+        nb = json.loads(nb_path.read_text(encoding="utf-8"))
+        assert nb["nbformat"] == 4
+        assert len(nb["cells"]) >= 6
+        full_src = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
+        assert SOURCE_MODEL_REVISION in full_src
+        assert "validate_artifact.py" in full_src
+
+
+def test_nvfp4_dry_run_enforces_commit_and_prints_plan(tmp_path: Path):
+    fake_mo, fake_sha = _make_fake_modelopt_repo(tmp_path)
+    out_dir = tmp_path / "nvfp4_out"
+
+    # Without --allow-any-modelopt-commit, mismatched commit must fail.
+    bad = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_nvfp4.py"),
+            "--modelopt-dir",
+            str(fake_mo),
+            "--output-dir",
+            str(out_dir),
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert bad.returncode != 0
+    assert MODELOPT_COMMIT in bad.stderr
+
+    # With --allow-any-modelopt-commit, dry-run succeeds and emits structured JSON plan.
+    good = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_nvfp4.py"),
+            "--modelopt-dir",
+            str(fake_mo),
+            "--output-dir",
+            str(out_dir),
+            "--offload-folder",
+            str(tmp_path / "offload"),
+            "--allow-any-modelopt-commit",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    plan = json.loads(good.stdout)
+    assert plan["format"] == "nvfp4"
+    assert plan["source_model"] == SOURCE_MODEL_ID
+    assert plan["source_revision"] == SOURCE_MODEL_REVISION
+    assert plan["modelopt_commit"] == fake_sha
+    assert "--trust_remote_code" in plan["command"]
+    assert "--offload_folder" in plan["command"]
+    assert "--use_seq_device_map" not in plan["command"]
+
+
+def test_nvfp4_rejects_conflicting_offload_flags(tmp_path: Path):
+    fake_mo, _ = _make_fake_modelopt_repo(tmp_path)
+    res = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_nvfp4.py"),
+            "--modelopt-dir",
+            str(fake_mo),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--offload-folder",
+            str(tmp_path / "offload"),
+            "--use-seq-device-map",
+            "--allow-any-modelopt-commit",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+    )
+    assert res.returncode != 0
+    assert "cannot be combined" in res.stderr
+
+
+def test_mxfp4_dry_run_plan(tmp_path: Path):
+    out_dir = tmp_path / "mxfp4_out"
+    res = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_mxfp4.py"),
+            "--output-dir",
+            str(out_dir),
+            "--mode",
+            "model_free",
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    plan = json.loads(res.stdout)
+    assert plan["format"] == "mxfp4"
+    assert plan["mode"] == "model_free"
+    assert plan["layer_config"]["ngram_embedding.shard_"]["data_type"] == "mx_fp"
+    assert "--scheme MXFP4" in plan["command"]
+    assert "--model_free" in plan["command"]
+    assert "--format llm_compressor" in plan["command"]
+
+
+def test_validate_nvfp4_artifact_passes_and_detects_violations(tmp_path: Path):
+    export_dir = tmp_path / "nvfp4_export"
+    export_dir.mkdir()
+    _populate_qwen4_companion_files(export_dir)
+    (export_dir / "config.json").write_text(
+        json.dumps({"quantization_config": {"quant_method": "modelopt", "quant_algo": "MIXED_PRECISION"}}),
+        encoding="utf-8",
+    )
+    (export_dir / "hf_quant_config.json").write_text(
+        json.dumps({"quantization": {"quant_algo": "MIXED_PRECISION"}}),
+        encoding="utf-8",
+    )
+    specs = {
+        "lm_head.weight": ("BF16", [4, 4], b"\x00" * 32),
+        "mtp.fc_hidden.weight": ("BF16", [4, 4], b"\x00" * 32),
+        "model.language_model.layers.0.mlp.experts.0.gate_proj.weight": ("U8", [4, 8], b"\x11" * 32),
+        "model.language_model.layers.0.mlp.experts.0.gate_proj.weight_scale": ("F8_E4M3", [4, 1], b"\x38" * 4),
+        "model.language_model.layers.0.mlp.experts.0.gate_proj.weight_scale_2": ("F32", [], b"\x00\x00\x80\x3f"),
+        f"{PLE_PREFIX}.shard_0.weight": ("F8_E4M3", [4, 4], b"\x38" * 16),
+        f"{PLE_PREFIX}.weight_scale": ("F32", [], b"\x00\x00\x80\x3f"),
+    }
+    _write_synthetic_safetensors(export_dir / "model-00001-of-00001.safetensors", specs)
+    (export_dir / "model.safetensors.index.json").write_text(
+        json.dumps({"weight_map": {k: "model-00001-of-00001.safetensors" for k in specs}}),
+        encoding="utf-8",
+    )
+
+    result = validate_artifact(export_dir, expected_format="nvfp4")
+    assert result["status"] == "structural_preflight_passed"
+    assert result["packed_expert_weights"] == 1
+    assert result["ple_shard_tensors"] == 1
+
+    checksums = write_checksums(export_dir)
+    assert "config.json" in checksums.read_text(encoding="utf-8")
+
+    # Mutating a protected layer to U8 must fail validation.
+    bad_specs = dict(specs)
+    bad_specs["lm_head.weight"] = ("U8", [4, 4], b"\x00" * 16)
+    _write_synthetic_safetensors(export_dir / "model-00001-of-00001.safetensors", bad_specs)
+    with pytest.raises(ValueError, match="Protected layers"):
+        validate_artifact(export_dir, expected_format="nvfp4")
+
+
+def test_validate_mxfp4_artifact_passes(tmp_path: Path):
+    export_dir = tmp_path / "mxfp4_export"
+    export_dir.mkdir()
+    _populate_qwen4_companion_files(export_dir)
+    (export_dir / "config.json").write_text(
+        json.dumps({"quantization_config": {"quant_method": "compressed-tensors", "format": "mixed-precision"}}),
+        encoding="utf-8",
+    )
+    specs = {
+        "lm_head.weight": ("BF16", [4, 4], b"\x00" * 32),
+        "model.visual.pos_embed.weight": ("BF16", [4, 4], b"\x00" * 32),
+        "model.language_model.layers.0.mlp.experts.0.down_proj.weight_packed": ("U8", [4, 8], b"\x22" * 32),
+        "model.language_model.layers.0.mlp.experts.0.down_proj.weight_scale": ("U8", [4, 1], b"\x7f" * 4),
+        f"{PLE_PREFIX}.shard_0.weight": ("F8_E4M3", [4, 4], b"\x38" * 16),
+        f"{PLE_PREFIX}.shard_0.weight_scale": ("U8", [4, 1], b"\x7f" * 4),
+    }
+    _write_synthetic_safetensors(export_dir / "model.safetensors", specs)
+
+    result = validate_artifact(export_dir, expected_format="mxfp4")
+    assert result["status"] == "structural_preflight_passed"
+    assert result["format"] == "mxfp4"
+    assert result["packed_expert_weights"] == 1
+    assert result["ple_shard_tensors"] == 1
+
+
+def test_sync_companion_files_copies_qwen4_assets(tmp_path: Path):
+    from common import sync_companion_files
+
+    src = tmp_path / "src"
+    dst = tmp_path / "dst"
+    src.mkdir()
+    dst.mkdir()
+    (src / "tiktoken.model").write_text("bpe", encoding="utf-8")
+    (src / "encoding_qwen4.py").write_text("# qwen4", encoding="utf-8")
+    (src / "tokenizer-compat").mkdir()
+    (src / "tokenizer-compat" / "README.md").write_text("compat", encoding="utf-8")
+    (dst / "tiktoken.model").write_text("existing", encoding="utf-8")
+
+    copied = sync_companion_files(src, dst)
+    assert "encoding_qwen4.py" in copied
+    assert "tokenizer-compat/" in copied
+    assert "tiktoken.model" not in copied
+    assert (dst / "tiktoken.model").read_text(encoding="utf-8") == "existing"
+    assert (dst / "tokenizer-compat" / "README.md").is_file()
+
+
+def test_ple_metadata_update_and_key_discovery(tmp_path: Path):
+    from quantize_ple_fp8 import PLE_SCALE_KEY, _find_ple_keys, _update_quant_metadata
+
+    weight_map = {
+        f"{PLE_PREFIX}.shard_0.weight": "model-00001-of-00002.safetensors",
+        f"{PLE_PREFIX}.shard_1.weight": "model-00002-of-00002.safetensors",
+        "lm_head.weight": "model-00002-of-00002.safetensors",
+    }
+    by_shard = _find_ple_keys(weight_map)
+    assert set(by_shard.keys()) == {
+        "model-00001-of-00002.safetensors",
+        "model-00002-of-00002.safetensors",
+    }
+
+    (tmp_path / "model.safetensors.index.json").write_text(
+        json.dumps({"weight_map": weight_map}), encoding="utf-8"
+    )
+    (tmp_path / "hf_quant_config.json").write_text(
+        json.dumps({"quantization": {"quant_algo": "NVFP4", "quantized_layers": {}}}),
+        encoding="utf-8",
+    )
+    (tmp_path / "config.json").write_text(
+        json.dumps(
+            {
+                "quantization_config": {
+                    "quant_method": "modelopt",
+                    "quant_algo": "NVFP4",
+                    "config_groups": {"group_0": {"targets": ["model.language_model.layers.0.mlp.experts"]}},
+                    "quantized_layers": {},
+                    "ignore": ["lm_head", f"{PLE_PREFIX}.shard_0"],
+                }
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    _update_quant_metadata(tmp_path, "model-00001-of-00002.safetensors")
+
+    idx = json.loads((tmp_path / "model.safetensors.index.json").read_text(encoding="utf-8"))
+    assert idx["weight_map"][PLE_SCALE_KEY] == "model-00001-of-00002.safetensors"
+
+    hq = json.loads((tmp_path / "hf_quant_config.json").read_text(encoding="utf-8"))
+    assert hq["quantization"]["quant_algo"] == "MIXED_PRECISION"
+    assert hq["quantization"]["quantized_layers"][PLE_PREFIX] == {"quant_algo": "FP8"}
+
+    cfg = json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))
+    qc = cfg["quantization_config"]
+    assert qc["quant_algo"] == "MIXED_PRECISION"
+    assert PLE_PREFIX in qc["config_groups"]["group_1"]["targets"]
+    assert all(not x.startswith(PLE_PREFIX) for x in qc["ignore"])
+
