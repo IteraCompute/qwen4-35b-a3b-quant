@@ -32,8 +32,9 @@ scripts/
   common.py                             # Pinned source SHA, ModelOpt commit, Qwen4 companion file lists
   quantize_nvfp4.py                     # ModelOpt NVFP4 W4A4 PTQ + FP8 PLE runner (CUDA GPU)
   quantize_nvfp4_ct.py                  # Streaming TPU/CPU NVFP4 (compressed-tensors W4A16) + FP8 PLE runner
+  quantize_mxfp4_ct.py                  # Streaming TPU/CPU MXFP4 (compressed-tensors W4A16, E8M0 MSE) + FP8 PLE runner
   quantize_ple_fp8.py                   # Streaming low-RAM FP8-E4M3 quantizer for 128-shard PLE table
-  quantize_mxfp4.py                     # AutoRound MXFP4 + MXFP8 PLE compressed-tensors runner (GPU/TPU/CPU)
+  quantize_mxfp4.py                     # AutoRound MXFP4 + MXFP8 PLE compressed-tensors runner (GPU)
   validate_artifact.py                  # Multi-format safetensors/config/Qwen4-tokenizer validator + SHA256SUMS
   eval_smoke.py                         # Bilingual math, coding & tool-call OpenAI API smoke evaluator
 notebooks/

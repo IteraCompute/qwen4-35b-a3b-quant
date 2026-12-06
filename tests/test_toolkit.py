@@ -413,3 +413,60 @@ def test_validate_nvfp4_ct_artifact_passes_and_requires_global_scale(tmp_path: P
         validate_artifact(export_dir, expected_format="nvfp4_ct")
 
 
+def test_mxfp4_ct_dry_run_quantization_and_validator(tmp_path: Path):
+    out_dir = tmp_path / "mxfp4_ct_out"
+    res = subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_mxfp4_ct.py"),
+            "--streaming-hf",
+            "--output-dir",
+            str(out_dir),
+            "--dry-run",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    plan = json.loads(res.stdout)
+    assert plan["format"] == "mxfp4_compressed_tensors"
+    assert plan["quantization_config"]["format"] == "mxfp4-pack-quantized"
+
+    torch = pytest.importorskip("torch")
+    from quantize_mxfp4_ct import build_mxfp4_ct_quantization_config, quantize_matrix_mxfp4
+
+    # Quantize a synthetic [4, 64] matrix (2 MXFP4 blocks per row) and verify shapes/SQNR
+    torch.manual_seed(42)
+    w = torch.randn(4, 64, dtype=torch.float32) * 0.25
+    packed, scale, sqnr = quantize_matrix_mxfp4(w)
+    assert packed.dtype == torch.uint8 and list(packed.shape) == [4, 32]
+    assert scale.dtype == torch.uint8 and list(scale.shape) == [4, 2]
+    assert sqnr > 16.0
+
+    # Validator accepts MXFP4-CT with official global FP8 PLE scale
+    val_dir = tmp_path / "mxfp4_ct_val"
+    val_dir.mkdir()
+    _populate_qwen4_companion_files(val_dir)
+    (val_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "quantization_config": build_mxfp4_ct_quantization_config(),
+                "text_config": {"ple_embedding_dtype": "float8_e4m3fn"},
+            }
+        ),
+        encoding="utf-8",
+    )
+    specs = {
+        "lm_head.weight": ("BF16", [4, 4], b"\x00" * 32),
+        "model.language_model.layers.0.mlp.experts.0.down_proj.weight_packed": ("U8", [4, 32], b"\x22" * 128),
+        "model.language_model.layers.0.mlp.experts.0.down_proj.weight_scale": ("U8", [4, 2], b"\x7d" * 8),
+        f"{PLE_PREFIX}.shard_0.weight": ("F8_E4M3", [4, 4], b"\x38" * 16),
+        f"{PLE_PREFIX}.weight_scale": ("BF16", [1], b"\xa8\x3b"),
+    }
+    _write_synthetic_safetensors(val_dir / "model.safetensors", specs)
+    v = validate_artifact(val_dir, expected_format="mxfp4")
+    assert v["status"] == "structural_preflight_passed"
+    assert v["format"] == "mxfp4"
+
+
+

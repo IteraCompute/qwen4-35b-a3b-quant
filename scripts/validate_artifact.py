@@ -228,14 +228,21 @@ def validate_artifact(
                 raise ValueError(f"Missing MXFP4 scale tensor: {scale_key}")
 
         if require_ple_quantized and ple_tensors:
+            has_global_ple_scale = f"{PLE_PREFIX}.weight_scale" in tensors
             for k, info in ple_tensors.items():
                 if info.get("dtype") not in ("F8_E4M3", "U8"):
                     raise ValueError(
                         f"Expected quantized MXFP8/FP8 PLE shard for {k}, got {info.get('dtype')}"
                     )
-                scale_key = k.removesuffix(".weight") + ".weight_scale"
-                if scale_key not in tensors:
-                    raise ValueError(f"Missing PLE MXFP8 scale tensor: {scale_key}")
+                per_shard_scale = k.removesuffix(".weight") + ".weight_scale"
+                if not has_global_ple_scale and per_shard_scale not in tensors:
+                    raise ValueError(
+                        f"Missing PLE scale tensor ({per_shard_scale} or {PLE_PREFIX}.weight_scale)"
+                    )
+            if has_global_ple_scale and config.get("text_config", {}).get("ple_embedding_dtype") != "float8_e4m3fn":
+                raise ValueError(
+                    "Expected text_config.ple_embedding_dtype == 'float8_e4m3fn' when using global FP8 PLE scale"
+                )
 
     return {
         "status": "structural_preflight_passed",
