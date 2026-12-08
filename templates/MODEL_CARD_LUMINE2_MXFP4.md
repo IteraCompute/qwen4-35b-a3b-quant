@@ -63,7 +63,7 @@ tags:
 | Checkpoint | Safetensors Size | VRAM vs BF16 | Mean Linear SQNR | Supported GPU Ecosystems |
 | --- | ---: | ---: | ---: | --- |
 | [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2) *(BF16)* | {{SOURCE_GIB}} GiB (`{{SOURCE_GB}} GB`) | Baseline | Reference | 24–32 GB *(tight when co-running AAA games)* |
-| [`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4) | ~8.7 GiB *(see repo)* | ~-51.5% | ~20.5 dB *(see repo)* | NVIDIA Blackwell (`group_size=16` highest SQNR) |
+| [`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4) | **8.73 GiB** (`9.37 GB`) | **-51.5%** | **20.469 dB** | NVIDIA Blackwell (`group_size=16` highest SQNR) |
 | **`IteraCompute/Lumine2-MXFP4`** *(this repo)* | **{{TOTAL_GIB}} GiB** (`{{TOTAL_GB}} GB`) | **-{{VRAM_SAVINGS_PCT}}%** | **{{MEAN_SQNR_DB}} dB** | **Blackwell W4A4 · RTX 30/40 & Hopper Marlin W4A16 · AMD ROCm** |
 
 *Exact byte breakdown of this checkpoint: quantized MXFP4 + E8M0 scale tensors = `{{QUANT_SHARDS_GIB}} GiB`, native BF16 protected tensors (`embed_tokens`, `lm_head`, `model.visual.*`, `mtp.*`, DeltaNet state gates & norms) = `{{PROTECTED_BF16_GIB}} GiB` across `{{OUTPUT_SHARDS}}` safetensors shards.*

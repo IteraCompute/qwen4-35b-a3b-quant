@@ -477,6 +477,8 @@ def test_universal_mxfp4_end_to_end_lumine2_layout(tmp_path: Path):
 
     src_dir = tmp_path / "lumine2_src"
     src_dir.mkdir()
+    (src_dir / ".cache" / "huggingface").mkdir(parents=True)
+    (src_dir / ".cache" / "huggingface" / "stale.lock").write_text("ignore_me", encoding="utf-8")
     (src_dir / "assets").mkdir()
     (src_dir / "assets" / "teaser.jpg").write_bytes(b"fakejpeg")
     (src_dir / "decoders" / "k562").mkdir(parents=True)
@@ -549,6 +551,8 @@ def test_universal_mxfp4_end_to_end_lumine2_layout(tmp_path: Path):
     assert v["packed_linear_weights"] == 5
     write_checksums(out_dir)
     assert (out_dir / "SHA256SUMS").is_file()
+    assert not (out_dir / ".cache").exists()
+    assert ".cache" not in (out_dir / "SHA256SUMS").read_text(encoding="utf-8")
     assert (out_dir / "assets" / "teaser.jpg").is_file()
     assert (out_dir / "decoders" / "k562" / "model.safetensors").is_file()
 

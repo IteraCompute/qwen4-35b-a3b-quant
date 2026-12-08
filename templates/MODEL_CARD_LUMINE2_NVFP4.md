@@ -65,7 +65,7 @@ tags:
 | --- | ---: | ---: | ---: | --- |
 | [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2) *(BF16)* | {{SOURCE_GIB}} GiB (`{{SOURCE_GB}} GB`) | Baseline | Reference | 24–32 GB *(tight when co-running AAA games)* |
 | **`IteraCompute/Lumine2-NVFP4`** *(this repo)* | **{{TOTAL_GIB}} GiB** (`{{TOTAL_GB}} GB`) | **-{{VRAM_SAVINGS_PCT}}%** | **{{MEAN_SQNR_DB}} dB** | **12–16 GB Dedicated · 24–32 GB Co-Resident AAA Gaming** |
-| [`IteraCompute/Lumine2-MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4) | ~8.5 GiB *(see repo)* | ~-52.6% | Measured in repo | **12–16 GB+ (Blackwell W4A4 / Hopper & Ampere Marlin / ROCm)** |
+| [`IteraCompute/Lumine2-MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4) | **8.53 GiB** (`9.15 GB`) | **-52.6%** | **18.936 dB** | **12–16 GB+ (Blackwell W4A4 / Hopper & Ampere Marlin / ROCm)** |
 
 *Exact byte breakdown of this checkpoint: quantized FP4 + scale tensors = `{{QUANT_SHARDS_GIB}} GiB`, native BF16 protected tensors (`embed_tokens`, `lm_head`, `model.visual.*`, `mtp.*`, DeltaNet state gates & norms) = `{{PROTECTED_BF16_GIB}} GiB` across `{{OUTPUT_SHARDS}}` safetensors shards.*
 

@@ -375,7 +375,8 @@ def validate_artifact(
 def write_checksums(directory: Path) -> Path:
     lines = []
     for path in sorted(directory.rglob("*")):
-        if path.is_file() and path.name != "SHA256SUMS":
+        rel_parts = path.relative_to(directory).parts
+        if path.is_file() and path.name != "SHA256SUMS" and not any(p.startswith(".") for p in rel_parts):
             digest = hashlib.sha256()
             with path.open("rb") as handle:
                 for chunk in iter(lambda: handle.read(1024 * 1024), b""):

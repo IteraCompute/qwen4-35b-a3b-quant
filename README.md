@@ -8,10 +8,11 @@
 [![HF Collection](https://img.shields.io/badge/HF_Collection-IteraCompute_NVFP4_%26_MXFP4-087DFF?style=flat-square)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![NVFP4 Weights](https://img.shields.io/badge/Qwen4_NVFP4-24.58_GiB_GPU_|_20.48_dB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)
 [![MXFP4 Weights](https://img.shields.io/badge/Qwen4_MXFP4-23.64_GiB_GPU_|_18.90_dB-0055FF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)
-[![Lumine2 Colab](https://img.shields.io/badge/Colab-Lumine2_NVFP4_%2B_MXFP4-090D16?style=flat-square)](https://colab.research.google.com/github/IteraCompute/qwen4-35b-a3b-quant/blob/main/notebooks/04_colab_lumine2_nvfp4_mxfp4.ipynb)
+[![Lumine2 NVFP4](https://img.shields.io/badge/Lumine2_NVFP4-8.73_GiB_|_20.47_dB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/Lumine2-NVFP4)
+[![Lumine2 MXFP4](https://img.shields.io/badge/Lumine2_MXFP4-8.53_GiB_|_18.94_dB-0055FF?style=flat-square)](https://huggingface.co/IteraCompute/Lumine2-MXFP4)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](LICENSE)
 
-[Download NVFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) · [Download MXFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) · [VRAM & Fidelity Comparison](#published-checkpoints--vram-comparison) · [Reproduce on Colab](#quick-start-reproduce-from-scratch) · [中文说明](#中文说明)
+[HF Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Qwen4 NVFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) · [Qwen4 MXFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) · [Lumine2 NVFP4](https://huggingface.co/IteraCompute/Lumine2-NVFP4) · [Lumine2 MXFP4](https://huggingface.co/IteraCompute/Lumine2-MXFP4) · [中文说明](#中文说明)
 
 </div>
 
@@ -31,7 +32,17 @@ Although named `35B-A3B`, Alibaba's [`Qwen/Qwen4-35B-A3B`](https://huggingface.c
 | **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** | **43.69 GiB** (`46.91 GB`) | **24.58 GiB** | **19.07 GiB** *(FP8)* | **-63.7%** | **20.479 dB** | **Yes** *(~7.4 GiB KV headroom)* |
 | **[`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)** | **42.75 GiB** (`45.90 GB`) | **23.64 GiB** | **19.07 GiB** *(FP8)* | **-65.1%** | **18.897 dB** | **Yes** *(~8.4 GiB KV headroom)* |
 
-> Both Hugging Face checkpoints are **Public**, passed full structural preflight + `SHA256SUMS` verification (`scripts/validate_artifact.py`), and record full run provenance in `quantization-run.json`. Live GPU throughput and downstream benchmark numbers (GSM8K / LiveCodeBench / tool-calling) are open for community verification and upcoming IteraCompute Blackwell runs.
+> All Hugging Face checkpoints are **Public**, passed full structural preflight + `SHA256SUMS` verification (`scripts/validate_artifact.py`), and record full run provenance in `quantization-run.json`. Live GPU throughput and downstream benchmark numbers (GSM8K / LiveCodeBench / tool-calling) are open for community verification and upcoming IteraCompute Blackwell runs.
+
+### 2. `LumineResearch/Lumine2` (9.65B Real-Time Multimodal AAA Game / Desktop Agent, Apache 2.0)
+
+Built from pinned commit `64536d015fde3c5b519b05b314ada4c64beb646f` of [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2) (`Qwen3_5ForConditionalGeneration`), preserving **100% native BF16** across all 27 Vision Encoder blocks, 24 Gated DeltaNet recurrent state-decay gates (for multi-hour SASH memory), `embed_tokens`, `lm_head`, and the MTP speculative decoding head:
+
+| Model / Release | Safetensors Size | Quantized Linear | Protected BF16 | VRAM vs BF16 | Mean Linear SQNR | Practical Single-GPU Tier |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `LumineResearch/Lumine2` *(BF16)* | 17.98 GiB (`19.31 GB`) | — | 17.98 GiB | Baseline | Reference | 24–32 GB *(tight co-gaming)* |
+| **[`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4)** | **8.73 GiB** (`9.37 GB`) | **3.62 GiB** | **5.11 GiB** | **-51.5%** | **20.469 dB** | **12–16 GB Dedicated · 24–32 GB Co-Gaming** |
+| **[`IteraCompute/Lumine2-MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4)** | **8.53 GiB** (`9.15 GB`) | **3.42 GiB** | **5.11 GiB** | **-52.6%** | **18.936 dB** | **Blackwell W4A4 · RTX 30/40 Marlin · ROCm** |
 
 ---
 
@@ -73,13 +84,15 @@ recipes/
   nvfp4_experts_local_hessian.yaml      # Self-contained ModelOpt NVFP4 W4A4 local_hessian recipe
   nvfp4_experts_layerwise_export.yaml   # Resumable per-layer export ModelOpt recipe
 notebooks/
-  04_colab_lumine2_nvfp4_mxfp4.ipynb    # 1-click Colab notebook for LumineResearch/Lumine2 NVFP4 & MXFP4
+  05_colab_cellgemma_e4b_nvfp4_mxfp4.ipynb # 1-click Colab notebook for google/cellgemma-e4b NVFP4 & MXFP4
+  04_colab_lumine2_nvfp4_mxfp4.ipynb    # Proven Colab notebook for LumineResearch/Lumine2 NVFP4 & MXFP4
   03_colab_qwen4_35b_a3b_tpu_both.ipynb # Proven Colab High-RAM / TPU notebook for Qwen4-35B-A3B NVFP4 & MXFP4
   01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Colab H100/G4 notebook for ModelOpt W4A4 calibration
   02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Colab GPU notebook for AutoRound MXFP4
 templates/
   MODEL_CARD_{NVFP4,MXFP4}.md           # Published Qwen4-35B-A3B Hugging Face Model Cards
-  MODEL_CARD_LUMINE2_{NVFP4,MXFP4}.md   # LumineResearch/Lumine2 Hugging Face Model Cards
+  MODEL_CARD_LUMINE2_{NVFP4,MXFP4}.md   # Published LumineResearch/Lumine2 Hugging Face Model Cards
+  MODEL_CARD_CELLGEMMA_E4B_{NVFP4,MXFP4}.md # Google CellGemma-E4B Hugging Face Model Cards
   ORG_PROFILE_README.md                 # IteraCompute Hugging Face Organization Profile Card
 docs/
   RELEASE.md                            # End-to-end runbook & release checklist
@@ -116,11 +129,10 @@ pytest -q
 
 ## 中文说明
 
-本项目是 [IteraCompute](https://iteracompute.com/) 开源的 **`Qwen/Qwen4-35B-A3B` 混合精度量化工具仓**，已在 Hugging Face 公开发布两套通过全量结构校验与 `SHA256SUMS` 核验的量化权重：
+本项目是 [IteraCompute](https://iteracompute.com/) 开源的 **多模型 `NVFP4` & `OCP MXFP4` (`compressed-tensors`) 混合精度流式量化工具仓**，已在 Hugging Face 公开发布多套通过全量结构校验与 `SHA256SUMS` 核验的量化权重（官方合集：[NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)）：
 
-- **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)**：GPU 常驻权重 **24.58 GiB**（较 BF16 直降 **63.7%**），平均专家重建信噪比 **`20.479 dB`**，单卡 32 GB RTX 5090 即可部署。
-- **[`IteraCompute/Qwen4-35B-A3B-MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)**：GPU 常驻权重 **23.64 GiB**（较 BF16 直降 **65.1%**），平均专家重建信噪比 **`18.897 dB`**，支持 Blackwell、Hopper/Ampere（vLLM Marlin W4A16）与 AMD ROCm。
-- 全部注意力层、视觉编码器、超连接、共享专家、路由器与 MTP 投机解码层 100% 保留原始 BF16，20B PLE 表压缩为与官方 FP8 位级一致的 `19.07 GiB` FP8-E4M3（支持主机内存或 NVMe SSD Offload）。
+- **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)**：GPU 常驻权重 **24.58 GiB / 23.64 GiB**（较 BF16 直降 **63.7% / 65.1%**），专家平均 SQNR **`20.479 dB / 18.897 dB`**，单卡 32 GB RTX 5090 即可部署。
+- **[`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4)**：权重从 `17.98 GiB` 压缩至 **8.73 GiB / 8.53 GiB**（直降 **51.5% / 52.6%**），主干线性层平均 SQNR **`20.469 dB / 18.936 dB`**，27 层视觉编码器、24 层 Gated DeltaNet 状态衰减门控（SASH 记忆）与 MTP 投机解码层 100% 保留原始 BF16。
 
 ---
 

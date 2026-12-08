@@ -282,8 +282,9 @@ class _UniversalShardSource:
             for item in sorted(self.source_dir.rglob("*")):
                 if not item.is_file():
                     continue
+                rel_parts = item.relative_to(self.source_dir).parts
                 rel = item.relative_to(self.source_dir).as_posix()
-                if rel.startswith(".git/") or rel in SKIP_SYNC_FILENAMES or rel in root_weight_shards:
+                if any(p.startswith(".") for p in rel_parts) or rel in SKIP_SYNC_FILENAMES or rel in root_weight_shards:
                     continue
                 if "/" not in rel and rel.endswith(".safetensors") and rel in root_weight_shards:
                     continue
