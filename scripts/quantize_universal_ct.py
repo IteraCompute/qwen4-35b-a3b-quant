@@ -93,6 +93,7 @@ def should_quantize_weight(
     group_size: int,
     *,
     keep_shared_experts_bf16: bool = True,
+    protect_attention: bool = False,
 ) -> bool:
     """Return True if `tensor_name` is an eligible 2D backbone Linear `.weight` matrix."""
     if not tensor_name.endswith(".weight"):
@@ -108,6 +109,8 @@ def should_quantize_weight(
         return False
 
     module_name = tensor_name[: -len(".weight")]
+    if protect_attention and (".self_attn." in module_name or ".linear_attn." in module_name):
+        return False
     if keep_shared_experts_bf16 and ("shared_expert" in module_name or "shared_experts" in module_name):
         return False
     for pat in PROTECTED_MODULE_PATTERNS:
@@ -511,6 +514,7 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
                                 str(t.dtype),
                                 group_size,
                                 keep_shared_experts_bf16=not args.quantize_shared_experts,
+                                protect_attention=bool(args.protect_attention),
                             )
                             for sk, t in sib_tensors.items()
                         )
@@ -563,6 +567,7 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
                         str(tensor.dtype),
                         group_size,
                         keep_shared_experts_bf16=not args.quantize_shared_experts,
+                        protect_attention=bool(args.protect_attention),
                     ):
                         base = key[: -len(".weight")]
                         if args.format == "nvfp4":
@@ -713,6 +718,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument("--output-dir", type=Path, required=True, help="Destination quantized checkpoint directory")
     parser.add_argument("--max-shard-size-gb", type=float, default=4.5, help="Target max output shard size in GiB")
     parser.add_argument("--quantize-shared-experts", action="store_true", help="Also quantize MoE shared_expert layers")
+    parser.add_argument("--protect-attention", action="store_true", help="Preserve all self_attn / linear_attn projections in native BF16 (ideal for sparse MoE / gated-attention models)")
     parser.add_argument("--model-card-template", type=Path, default=None, help="Optional Model Card template to render as README.md")
     parser.add_argument("--dry-run", action="store_true", help="Validate arguments and print planned run JSON")
     return parser.parse_args(argv)
