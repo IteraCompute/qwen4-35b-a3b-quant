@@ -440,9 +440,8 @@ def scaffold_colab(
         "nbformat": 4,
         "nbformat_minor": 5,
         "metadata": {
-            "colab": {"name": nb_path.name, "provenance": []},
+            "colab": {"name": nb_path.name, "provenance": [], "machine_shape": "hm"},
             "kernelspec": {"display_name": "Python 3", "name": "python3"},
-            "accelerator": "TPU",
         },
         "cells": [
             {

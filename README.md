@@ -44,6 +44,16 @@ Built from pinned commit `64536d015fde3c5b519b05b314ada4c64beb646f` of [`LumineR
 | **[`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4)** | **8.73 GiB** (`9.37 GB`) | **3.62 GiB** | **5.11 GiB** | **-51.5%** | **20.469 dB** | **12–16 GB Dedicated · 24–32 GB Co-Gaming** |
 | **[`IteraCompute/Lumine2-MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4)** | **8.53 GiB** (`9.15 GB`) | **3.42 GiB** | **5.11 GiB** | **-52.6%** | **18.936 dB** | **Blackwell W4A4 · RTX 30/40 Marlin · ROCm** |
 
+### 3. `google/cellgemma-e4b` (Google DeepMind Single-Cell Perturbation Gemma 4 E4B, Apache 2.0)
+
+Built from pinned commit `6212145e0131d3744171739ea5232afc6aaa7c76` of [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b) (`Gemma4ForCausalLM`), compressing all 258 active Transformer matrices by **71.3%–72.9%** while preserving **100% native BF16** across the 282K gene-extended embeddings, Per-Layer Embedding lookup table (`embed_tokens_per_layer`), and all 13 pretrained Stage-2 `ExpressionDecoder` (`decoders/*`) submodels:
+
+| Model / Release | Safetensors Size | Active Linear | Protected BF16 (Gene + PLE) | Total vs BF16 | Mean Linear SQNR | Practical Single-GPU Tier |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `google/cellgemma-e4b` *(BF16)* | 14.40 GiB (`15.46 GB`) | 7.11 GiB | 7.29 GiB | Baseline | Reference | 24 GB+ GPU |
+| **[`IteraCompute/cellgemma-e4b-NVFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-NVFP4)** | **9.19 GiB** (`9.87 GB`) | **2.04 GiB** *(-71.3%)* | **7.15 GiB** | **-36.2%** | **20.465 dB** | **12–16 GB+ NVIDIA Blackwell** |
+| **[`IteraCompute/cellgemma-e4b-MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4)** | **9.08 GiB** (`9.75 GB`) | **1.93 GiB** *(-72.9%)* | **7.15 GiB** | **-37.0%** | **18.931 dB** | **Blackwell W4A4 · RTX 30/40 Marlin · ROCm** |
+
 ---
 
 ## Which Format Should You Pick?
@@ -133,6 +143,7 @@ pytest -q
 
 - **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)**：GPU 常驻权重 **24.58 GiB / 23.64 GiB**（较 BF16 直降 **63.7% / 65.1%**），专家平均 SQNR **`20.479 dB / 18.897 dB`**，单卡 32 GB RTX 5090 即可部署。
 - **[`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4)**：权重从 `17.98 GiB` 压缩至 **8.73 GiB / 8.53 GiB**（直降 **51.5% / 52.6%**），主干线性层平均 SQNR **`20.469 dB / 18.936 dB`**，27 层视觉编码器、24 层 Gated DeltaNet 状态衰减门控（SASH 记忆）与 MTP 投机解码层 100% 保留原始 BF16。
+- **[`IteraCompute/cellgemma-e4b-NVFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4)**：总权重从 `14.40 GiB` 压缩至 **9.19 GiB / 9.08 GiB**（激活计算层从 `7.11 GiB` 压缩至 **2.04 GiB / 1.93 GiB**，直降 **71.3% / 72.9%**），平均 SQNR **`20.465 dB / 18.931 dB`**，28.2 万基因词表、逐层 PLE 查找表与全部 13 组二阶段 `decoders/*` 100% 原样保留。
 
 ---
 
