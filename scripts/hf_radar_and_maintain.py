@@ -65,14 +65,26 @@ def run_radar(*, org: str, since_date: str, limit: int) -> dict:
 
     api = HfApi()
     existing_org_models = list(api.list_models(author=org, limit=200))
+    org_nvfp4_bases: set[str] = set()
+    org_mxfp4_bases: set[str] = set()
     already_quantized_bases: set[str] = set()
     existing_org_ids = {m.id.lower() for m in existing_org_models}
     for m in existing_org_models:
+        if getattr(m, "private", False):
+            continue
+        mid_low = m.id.lower()
         for tag in m.tags or []:
+            base_ref = None
             if tag.startswith("base_model:quantized:"):
-                already_quantized_bases.add(tag.split("base_model:quantized:", 1)[1])
+                base_ref = tag.split("base_model:quantized:", 1)[1]
             elif tag.startswith("base_model:") and tag.count(":") == 1:
-                already_quantized_bases.add(tag.split("base_model:", 1)[1])
+                base_ref = tag.split("base_model:", 1)[1]
+            if base_ref:
+                already_quantized_bases.add(base_ref)
+                if "nvfp4" in mid_low:
+                    org_nvfp4_bases.add(base_ref)
+                if "mxfp4" in mid_low:
+                    org_mxfp4_bases.add(base_ref)
 
     raw_pool: dict[str, object] = {}
     for m in api.list_models(sort="trending_score", limit=100):
@@ -140,8 +152,12 @@ def run_radar(*, org: str, since_date: str, limit: int) -> dict:
                     if "mxfp4" in q.id.lower() and not q.id.lower().endswith("-gguf")
                 }
             )
-            our_nvfp4 = any(r.lower().startswith(f"{org.lower()}/") for r in nvfp4_repos)
-            our_mxfp4 = any(r.lower().startswith(f"{org.lower()}/") for r in mxfp4_repos)
+            our_nvfp4 = (cid in org_nvfp4_bases) or any(
+                r.lower().startswith(f"{org.lower()}/") for r in nvfp4_repos
+            )
+            our_mxfp4 = (cid in org_mxfp4_bases) or any(
+                r.lower().startswith(f"{org.lower()}/") for r in mxfp4_repos
+            )
             if our_nvfp4 and our_mxfp4:
                 continue
 
@@ -365,6 +381,7 @@ def scaffold_colab(
     org: str,
     notebook_out: Path | None,
     git_repo_url: str,
+    collection_slug: str = "IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775",
 ) -> dict:
     from huggingface_hub import HfApi
 
@@ -466,6 +483,7 @@ def scaffold_colab(
                     "from getpass import getpass\n",
                     "\n",
                     "PUBLISH_PUBLIC = True  # Set False to keep uploaded repos private for manual review first\n",
+                    f"COLLECTION_SLUG = '{collection_slug}'\n",
                     "token = None\n",
                     "try:\n",
                     "    from google.colab import userdata\n",
@@ -492,11 +510,11 @@ def scaffold_colab(
                     "# 3. Clone / Update IteraCompute Quantization Toolkit\n",
                     "from pathlib import Path\n",
                     "\n",
-                    "TOOLKIT_DIR = Path('/content/models-training')\n",
+                    "TOOLKIT_DIR = Path('/content/qwen4-35b-a3b-quant')\n",
                     "if not TOOLKIT_DIR.exists():\n",
-                    f"    !git clone {git_repo_url} /content/models-training\n",
+                    f"    !git clone {git_repo_url} /content/qwen4-35b-a3b-quant\n",
                     "else:\n",
-                    "    !git -C /content/models-training pull --ff-only\n",
+                    "    !git -C /content/qwen4-35b-a3b-quant pull --ff-only\n",
                 ],
             },
             {
@@ -525,12 +543,16 @@ def scaffold_colab(
                     "else:\n",
                     "    src_flag = '--streaming-hf'\n",
                     "\n",
-                    f"!python -u /content/models-training/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format nvfp4 {{src_flag}} --output-dir \"{{NVFP4_DIR}}\" --model-card-template \"/content/models-training/templates/{nv_tpl.name}\"\n",
-                    "!python -u /content/models-training/scripts/validate_artifact.py \"{NVFP4_DIR}\" --format nvfp4_ct --profile generic\n",
+                    f"!python -u /content/qwen4-35b-a3b-quant/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format nvfp4 {{src_flag}} --output-dir \"{{NVFP4_DIR}}\" --model-card-template \"/content/qwen4-35b-a3b-quant/templates/{nv_tpl.name}\"\n",
+                    "!python -u /content/qwen4-35b-a3b-quant/scripts/validate_artifact.py \"{NVFP4_DIR}\" --format nvfp4_ct --profile generic\n",
+                    "import json as _json\n",
+                    "nv_stats = _json.loads((NVFP4_DIR / 'quantization-run.json').read_text())\n",
                     f"!hf repos create {nv_repo} --type model --private --exist-ok\n",
                     f"!hf upload {nv_repo} \"{{NVFP4_DIR}}\" . --type model --commit-message \"Upload validated {short_name} NVFP4 (compressed-tensors W4A16) checkpoint\"\n",
                     "if PUBLISH_PUBLIC:\n",
                     f"    !hf repos settings {nv_repo} --type model --public\n",
+                    "    nv_note = f\"{nv_stats['export_safetensors_gib']:.2f} GiB (-{nv_stats['vram_savings_pct']:.1f}% vs BF16), {nv_stats['mean_sqnr_db']:.2f} dB SQNR, BF16 protected core.\"\n",
+                    f"    !hf collections add-item \"{{COLLECTION_SLUG}}\" {nv_repo} model --note \"{{nv_note}}\" --exists-ok\n",
                     "!rm -rf \"{NVFP4_DIR}\"\n",
                 ],
             },
@@ -547,12 +569,16 @@ def scaffold_colab(
                     f"MXFP4_DIR = Path('/content/exports/{slug}_mxfp4')\n",
                     "src_flag = f'--source-dir {SOURCE_DIR}' if (SOURCE_DIR / 'config.json').is_file() else '--streaming-hf'\n",
                     "\n",
-                    f"!python -u /content/models-training/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format mxfp4 {{src_flag}} --output-dir \"{{MXFP4_DIR}}\" --model-card-template \"/content/models-training/templates/{mx_tpl.name}\"\n",
-                    "!python -u /content/models-training/scripts/validate_artifact.py \"{MXFP4_DIR}\" --format mxfp4 --profile generic\n",
+                    f"!python -u /content/qwen4-35b-a3b-quant/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format mxfp4 {{src_flag}} --output-dir \"{{MXFP4_DIR}}\" --model-card-template \"/content/qwen4-35b-a3b-quant/templates/{mx_tpl.name}\"\n",
+                    "!python -u /content/qwen4-35b-a3b-quant/scripts/validate_artifact.py \"{MXFP4_DIR}\" --format mxfp4 --profile generic\n",
+                    "import json as _json\n",
+                    "mx_stats = _json.loads((MXFP4_DIR / 'quantization-run.json').read_text())\n",
                     f"!hf repos create {mx_repo} --type model --private --exist-ok\n",
                     f"!hf upload {mx_repo} \"{{MXFP4_DIR}}\" . --type model --commit-message \"Upload validated {short_name} MXFP4 (compressed-tensors E8M0 MSE) checkpoint\"\n",
                     "if PUBLISH_PUBLIC:\n",
                     f"    !hf repos settings {mx_repo} --type model --public\n",
+                    "    mx_note = f\"{mx_stats['export_safetensors_gib']:.2f} GiB (-{mx_stats['vram_savings_pct']:.1f}% vs BF16), {mx_stats['mean_sqnr_db']:.2f} dB MSE SQNR, Blackwell + Marlin + ROCm.\"\n",
+                    f"    !hf collections add-item \"{{COLLECTION_SLUG}}\" {mx_repo} model --note \"{{mx_note}}\" --exists-ok\n",
                     "!rm -rf \"{MXFP4_DIR}\" \"{SOURCE_DIR}\"\n",
                     "!df -h /content\n",
                 ],
