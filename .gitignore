@@ -22,6 +22,7 @@ offload/
 *.zip
 .hf_cache/
 Model-Optimizer/
+projects/
 
 # Secrets & local env
 .env
