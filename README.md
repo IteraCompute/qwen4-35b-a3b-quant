@@ -1,13 +1,14 @@
 <div align="center">
 
-# Qwen4-35B-A3B Quantization Toolkit — NVFP4 & MXFP4
+# IteraCompute Open-Weight Quantization Toolkit — NVFP4 & MXFP4
 
-**Open-source streaming quantization, validation, and Colab notebooks by [IteraCompute](https://iteracompute.com/) for [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B).**  
-**Shrinks GPU weights from 67.69 GiB (BF16) down to 23.6–24.6 GiB — ready for a single 32 GB RTX 5090.**
+**Open-source streaming quantization, structural validation, Hub blue-ocean radar, and 1-click Colab notebooks by [IteraCompute](https://iteracompute.com/).**  
+**Supports [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B), [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2), and general dense / hybrid-attention / VLM / MoE models.**
 
-[![NVFP4 Weights](https://img.shields.io/badge/HF_NVFP4-24.58_GiB_GPU_|_20.48_dB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)
-[![MXFP4 Weights](https://img.shields.io/badge/HF_MXFP4-23.64_GiB_GPU_|_18.90_dB-0055FF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)
-[![VRAM Savings](https://img.shields.io/badge/GPU_VRAM--63.7%25_to_-65.1%25-090D16?style=flat-square)](#published-checkpoints--vram-comparison)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-IteraCompute_NVFP4_%26_MXFP4-087DFF?style=flat-square)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+[![NVFP4 Weights](https://img.shields.io/badge/Qwen4_NVFP4-24.58_GiB_GPU_|_20.48_dB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)
+[![MXFP4 Weights](https://img.shields.io/badge/Qwen4_MXFP4-23.64_GiB_GPU_|_18.90_dB-0055FF?style=flat-square)](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)
+[![Lumine2 Colab](https://img.shields.io/badge/Colab-Lumine2_NVFP4_%2B_MXFP4-090D16?style=flat-square)](https://colab.research.google.com/github/IteraCompute/qwen4-35b-a3b-quant/blob/main/notebooks/04_colab_lumine2_nvfp4_mxfp4.ipynb)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](LICENSE)
 
 [Download NVFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) · [Download MXFP4](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) · [VRAM & Fidelity Comparison](#published-checkpoints--vram-comparison) · [Reproduce on Colab](#quick-start-reproduce-from-scratch) · [中文说明](#中文说明)
@@ -58,27 +59,32 @@ We also keep full CUDA GPU recipes (`recipes/nvfp4_experts_local_hessian.yaml`, 
 
 ```text
 scripts/
-  common.py                             # Pinned Qwen4 SHA, ModelOpt commit, Qwen4 companion file lists
+  common.py                             # Pinned Qwen4 SHA, ModelOpt commit, protected layer lists
+  quantize_universal_ct.py              # Universal streaming NVFP4 & MXFP4 (compressed-tensors) quantizer
+  hf_radar_and_maintain.py              # Daily HF blue-ocean model radar, org auditor & Colab scaffolder
   quantize_nvfp4_ct.py                  # Streaming CPU/TPU NVFP4 (compressed-tensors W4A16) + FP8 PLE quantizer
   quantize_mxfp4_ct.py                  # Streaming CPU/TPU MXFP4 (compressed-tensors W4A16, E8M0 MSE) + FP8 PLE quantizer
   quantize_nvfp4.py                     # NVIDIA Model Optimizer W4A4 local_hessian PTQ runner (CUDA GPU)
   quantize_ple_fp8.py                   # Streaming in-place FP8-E4M3 quantizer for ModelOpt exports
   quantize_mxfp4.py                     # Intel AutoRound GPU MXFP4 runner
-  validate_artifact.py                  # Multi-format safetensors/index/Qwen4-tokenizer validator + SHA256SUMS
+  validate_artifact.py                  # Multi-profile safetensors/index/fused-scale validator + SHA256SUMS
   eval_smoke.py                         # Bilingual math, coding & tool-call OpenAI API smoke evaluator
 recipes/
   nvfp4_experts_local_hessian.yaml      # Self-contained ModelOpt NVFP4 W4A4 local_hessian recipe
   nvfp4_experts_layerwise_export.yaml   # Resumable per-layer export ModelOpt recipe
 notebooks/
-  03_colab_qwen4_35b_a3b_tpu_both.ipynb # Proven Colab High-RAM / TPU notebook for BOTH NVFP4 & MXFP4 (no CUDA)
+  04_colab_lumine2_nvfp4_mxfp4.ipynb    # 1-click Colab notebook for LumineResearch/Lumine2 NVFP4 & MXFP4
+  03_colab_qwen4_35b_a3b_tpu_both.ipynb # Proven Colab High-RAM / TPU notebook for Qwen4-35B-A3B NVFP4 & MXFP4
   01_colab_qwen4_35b_a3b_nvfp4.ipynb    # Colab H100/G4 notebook for ModelOpt W4A4 calibration
   02_colab_qwen4_35b_a3b_mxfp4.ipynb    # Colab GPU notebook for AutoRound MXFP4
 templates/
-  MODEL_CARD_{NVFP4,MXFP4}.md           # Published Hugging Face Model Cards
+  MODEL_CARD_{NVFP4,MXFP4}.md           # Published Qwen4-35B-A3B Hugging Face Model Cards
+  MODEL_CARD_LUMINE2_{NVFP4,MXFP4}.md   # LumineResearch/Lumine2 Hugging Face Model Cards
+  ORG_PROFILE_README.md                 # IteraCompute Hugging Face Organization Profile Card
 docs/
   RELEASE.md                            # End-to-end runbook & release checklist
 tests/
-  test_toolkit.py                       # 12 offline unit tests (recipes, dry-runs, E2M1/E8M0 math, validators)
+  test_toolkit.py                       # 14 offline unit & integration tests
 ```
 
 ---

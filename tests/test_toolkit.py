@@ -85,14 +85,16 @@ def test_recipes_are_valid_self_contained_yaml():
 
 
 def test_notebooks_are_valid_nbformat_json():
+    import re
+
     notebooks = sorted((REPO_ROOT / "notebooks").glob("*.ipynb"))
-    assert len(notebooks) == 3
+    assert len(notebooks) >= 4
     for nb_path in notebooks:
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         assert nb["nbformat"] == 4
         assert len(nb["cells"]) >= 5
         full_src = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
-        assert SOURCE_MODEL_REVISION in full_src
+        assert re.search(r"[0-9a-f]{40}", full_src), f"{nb_path.name} missing pinned 40-char commit SHA"
         assert "validate_artifact.py" in full_src
 
 
@@ -467,6 +469,134 @@ def test_mxfp4_ct_dry_run_quantization_and_validator(tmp_path: Path):
     v = validate_artifact(val_dir, expected_format="mxfp4")
     assert v["status"] == "structural_preflight_passed"
     assert v["format"] == "mxfp4"
+
+
+def test_universal_mxfp4_end_to_end_lumine2_layout(tmp_path: Path):
+    torch = pytest.importorskip("torch")
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+
+    src_dir = tmp_path / "lumine2_src"
+    src_dir.mkdir()
+    (src_dir / "assets").mkdir()
+    (src_dir / "assets" / "teaser.jpg").write_bytes(b"fakejpeg")
+    (src_dir / "decoders" / "k562").mkdir(parents=True)
+    (src_dir / "decoders" / "k562" / "model.safetensors").write_bytes(b"companion_submodel")
+    (src_dir / "tokenizer.json").write_text('{"version": "1.0"}', encoding="utf-8")
+    (src_dir / "tokenizer_config.json").write_text('{"tokenizer_class": "Qwen2Tokenizer"}', encoding="utf-8")
+    (src_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "architectures": ["Qwen3_5ForConditionalGeneration"],
+                "model_type": "qwen3_5",
+                "text_config": {"model_type": "qwen3_5_text"},
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    torch.manual_seed(7)
+    # Split fused gate_proj and up_proj across two source shards to test cross-shard sibling fusion
+    s1 = {
+        "model.language_model.embed_tokens.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.mlp.gate_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.linear_attn.in_proj_qkv.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.linear_attn.in_proj_a.weight": torch.randn(32, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.linear_attn.conv1d.weight": torch.randn(128, 1, 4, dtype=torch.bfloat16),
+    }
+    s2 = {
+        "model.language_model.layers.0.mlp.up_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.mlp.down_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+        "model.language_model.layers.0.linear_attn.in_proj_z.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.linear_attn.in_proj_b.weight": torch.randn(32, 64, dtype=torch.bfloat16),
+        "model.visual.blocks.0.attn.qkv.weight": torch.randn(96, 64, dtype=torch.bfloat16),
+        "mtp.layers.0.mlp.gate_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "lm_head.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+    }
+    safetensors_torch.save_file(s1, str(src_dir / "model-00001-of-00002.safetensors"))
+    safetensors_torch.save_file(s2, str(src_dir / "model-00002-of-00002.safetensors"))
+    weight_map = {k: "model-00001-of-00002.safetensors" for k in s1}
+    weight_map.update({k: "model-00002-of-00002.safetensors" for k in s2})
+    (src_dir / "model.safetensors.index.json").write_text(
+        json.dumps({"weight_map": weight_map}), encoding="utf-8"
+    )
+
+    out_dir = tmp_path / "lumine2_mxfp4_out"
+    rev = "64536d015fde3c5b519b05b314ada4c64beb646f"
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_universal_ct.py"),
+            "--model-id",
+            "LumineResearch/Lumine2",
+            "--revision",
+            rev,
+            "--format",
+            "mxfp4",
+            "--source-dir",
+            str(src_dir),
+            "--output-dir",
+            str(out_dir),
+            "--model-card-template",
+            str(REPO_ROOT / "templates" / "MODEL_CARD_LUMINE2_MXFP4.md"),
+        ],
+        check=True,
+    )
+
+    v = validate_artifact(out_dir, expected_format="mxfp4")
+    assert v["status"] == "structural_preflight_passed"
+    assert v["profile"] == "generic"
+    # 5 heavy linear matrices quantized: gate_proj, up_proj, down_proj, in_proj_qkv, in_proj_z
+    assert v["packed_linear_weights"] == 5
+    write_checksums(out_dir)
+    assert (out_dir / "SHA256SUMS").is_file()
+    assert (out_dir / "assets" / "teaser.jpg").is_file()
+    assert (out_dir / "decoders" / "k562" / "model.safetensors").is_file()
+
+    rendered_card = (out_dir / "README.md").read_text(encoding="utf-8")
+    assert "{{" not in rendered_card, "Unreplaced placeholder remained in rendered Model Card"
+    assert rev in rendered_card
+
+
+def test_generic_nvfp4_ct_validator_enforces_shared_fused_global_scale(tmp_path: Path):
+    from quantize_universal_ct import build_universal_quantization_config
+
+    val_dir = tmp_path / "generic_nvfp4_val"
+    val_dir.mkdir()
+    (val_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (val_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (val_dir / "quantization-run.json").write_text("{}", encoding="utf-8")
+    (val_dir / "config.json").write_text(
+        json.dumps(
+            {
+                "model_type": "qwen3_5",
+                "quantization_config": build_universal_quantization_config("nvfp4", ["lm_head"]),
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    shared_scale = b"\x00\x00\x80\x3f"  # 1.0f
+    specs = {
+        "lm_head.weight": ("BF16", [64, 64], b"\x00" * (64 * 64 * 2)),
+        "model.language_model.layers.0.mlp.gate_proj.weight_packed": ("U8", [64, 32], b"\x11" * (64 * 32)),
+        "model.language_model.layers.0.mlp.gate_proj.weight_scale": ("F8_E4M3", [64, 4], b"\x38" * (64 * 4)),
+        "model.language_model.layers.0.mlp.gate_proj.weight_global_scale": ("F32", [1], shared_scale),
+        "model.language_model.layers.0.mlp.up_proj.weight_packed": ("U8", [64, 32], b"\x22" * (64 * 32)),
+        "model.language_model.layers.0.mlp.up_proj.weight_scale": ("F8_E4M3", [64, 4], b"\x38" * (64 * 4)),
+        "model.language_model.layers.0.mlp.up_proj.weight_global_scale": ("F32", [1], shared_scale),
+    }
+    _write_synthetic_safetensors(val_dir / "model.safetensors", specs)
+    res = validate_artifact(val_dir, expected_format="nvfp4_ct")
+    assert res["status"] == "structural_preflight_passed"
+    assert res["profile"] == "generic"
+    assert res["packed_linear_weights"] == 2
+
+    # Different weight_global_scale across gate_proj and up_proj must fail validation
+    specs["model.language_model.layers.0.mlp.up_proj.weight_global_scale"] = ("F32", [1], b"\x00\x00\x00\x40")
+    _write_synthetic_safetensors(val_dir / "model.safetensors", specs)
+    with pytest.raises(ValueError, match="Mismatched NVFP4 weight_global_scale"):
+        validate_artifact(val_dir, expected_format="nvfp4_ct")
+
 
 
 

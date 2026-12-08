@@ -61,6 +61,8 @@ QWEN4_REQUIRED_EXPORT_FILES = (
 # Layers that must remain unquantized (BF16/FP16/FP32) in both NVFP4 and MXFP4 builds.
 PROTECTED_TENSOR_PREFIXES = (
     "lm_head.",
+    "model.embed_tokens.",
+    "model.embed_tokens_per_layer.",
     "model.language_model.embed_tokens.",
     "model.visual.",
     "mtp.",

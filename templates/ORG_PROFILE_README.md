@@ -1,0 +1,63 @@
+---
+title: README
+emoji: ⚡
+colorFrom: blue
+colorTo: indigo
+sdk: static
+pinned: false
+---
+
+# IteraCompute
+
+**OpenAI-compatible inference & open-source microscaling (`NVFP4` / `OCP MXFP4`) model quantizations.**  
+Explore our [Model API Catalog](https://iteracompute.com/models/) · [Auto Routing](https://iteracompute.com/auto/) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+
+IteraCompute Artificial Intelligence Technology (Chongqing) Co., Ltd. provides reliable, usage-based inference for open-weight models through OpenAI-compatible APIs alongside reproducible, structurally verified `compressed-tensors` `NVFP4` and `MXFP4` checkpoints for NVIDIA Blackwell, Hopper/Ampere Marlin, and AMD ROCm deployments.
+
+---
+
+## Open-Source NVFP4 & MXFP4 Checkpoints
+
+All checkpoints preserve **100% native BF16** on sensitive modules (attention/recurrent state gates, vision encoders, embeddings, `lm_head`, and MTP speculative decoding heads), publish measured per-layer weight reconstruction **SQNR (dB)** in `quantization-run.json`, and ship full **`SHA256SUMS`** manifests.
+
+| Checkpoint | Upstream Base | Format & Precision | GPU Weight Footprint | Mean SQNR | Single-GPU Target |
+| --- | --- | --- | ---: | ---: | --- |
+| [**`IteraCompute/Qwen4-35B-A3B-NVFP4`**](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) | `NVFP4` (`group_size=16`) + FP8 PLE | **24.58 GiB** *(-63.7% vs BF16)* | **20.479 dB** | 1× 32 GB RTX 5090 |
+| [**`IteraCompute/Qwen4-35B-A3B-MXFP4`**](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) | [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) | `OCP MXFP4` (`group_size=32`, E8M0 MSE) + FP8 PLE | **23.64 GiB** *(-65.1% vs BF16)* | **18.897 dB** | 1× 32 GB (Blackwell / Marlin / ROCm) |
+| [**`IteraCompute/Lumine2-NVFP4`**](https://huggingface.co/IteraCompute/Lumine2-NVFP4) | [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2) | `NVFP4` (`group_size=16`, fused scales) + BF16 Vision/SASH | **~8.7 GiB** *(vs 17.98 GiB BF16)* | Measured in repo | 12–16 GB Dedicated / 24–32 GB Co-Gaming |
+| [**`IteraCompute/Lumine2-MXFP4`**](https://huggingface.co/IteraCompute/Lumine2-MXFP4) | [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2) | `OCP MXFP4` (`group_size=32`, E8M0 MSE) + BF16 Vision/SASH | **~8.5 GiB** *(vs 17.98 GiB BF16)* | Measured in repo | Blackwell W4A4 / RTX 30–40 Marlin / ROCm |
+| [**`IteraCompute/Qwen3.8-27B-NVFP4`**](https://huggingface.co/IteraCompute/Qwen3.8-27B-NVFP4) | [`Qwen/Qwen3.8-27B`](https://huggingface.co/Qwen/Qwen3.8-27B) | `NVFP4` ModelOpt Deployment Edition | **17.9 GB** | Verified | 1× 24–32 GB RTX 5090 |
+
+- **Official Collection:** [NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+- **Reproducible Scripts & 1-Click Colab Notebooks:** [`github.com/IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+
+**中文简介**：IteraCompute 持续开源面向 vLLM / SGLang 生产推理的 **`NVFP4`** 与 **`OCP MXFP4`** 混合精度量化权重。所有发布版本均对视觉编码器、注意力/线性注意力状态门控、词表与 MTP 投机解码层保留 100% 原始 BF16 精度，提供实测重建信噪比（SQNR）与完整 `SHA256SUMS` 校验清单，配套流式量化脚本与一键复现 Colab Notebook 全部开源。
+
+---
+
+## Moving from Qwen3.8-27B Hosted API to Auto
+
+The Free promotion has ended, and IteraCompute has retired the hosted `qwen/qwen3.8-27b` API. If your pre-cutoff top-ups still have a positive net value after refunds, you retain the monthly Auto allowance for your tier. Later top-ups cannot unlock or increase that allowance. [Check the legacy eligibility rules](https://iteracompute.com/free/).
+
+1. Sign in and check your available Auto tokens in **Usage**. Wallet billing is optional and off by default.
+2. Use an API key that permits `Auto`. Keep the OpenAI SDK base URL `https://api.iteracompute.com/v1` and set the request's `model` field to `Auto`. If you need a specific model, choose its exact ID from the [live catalog](https://iteracompute.com/models/).
+3. Run the [first Auto request](https://iteracompute.com/auto/) and check the returned text before updating the rest of your application.
+
+旧 Free 活动已结束，托管 API 已停用 `qwen/qwen3.8-27b`。活动结束前的充值扣除退款后仍为正的用户，可按保留档位使用每月 Auto 额度。请先在控制台「用量」查看可用额度，再用允许访问 `Auto` 的 Key，把请求的模型 ID 改为 `Auto`。[老用户权益说明](https://iteracompute.com/free/) · [Auto 接入示例](https://iteracompute.com/auto/)
+
+---
+
+## Current Model API Catalogue
+
+Use the [model catalog](https://iteracompute.com/models/) to find current API model IDs, availability, and token rates. Copy the exact ID from the model detail page when you make a request. The [public models endpoint](https://api.iteracompute.com/v1/models) provides the catalog in JSON.
+
+[Compare monthly token plans and included allowances](https://iteracompute.com/pricing/#subscription-plans).
+
+---
+
+## Resources & Privacy
+
+- [Website](https://iteracompute.com/) · [Current Models](https://iteracompute.com/models/) · [API Documentation](https://iteracompute.com/docs.html) · [GitHub Organization](https://github.com/IteraCompute) · [Privacy Policy](https://iteracompute.com/privacy.html)
+- Provider partnerships: [partnerships@iteracompute.com](mailto:partnerships@iteracompute.com)
+
+Prompts and generated outputs are not retained by default. Operational metadata is processed only as needed for authentication, metering, reliability, abuse prevention, and billing.
