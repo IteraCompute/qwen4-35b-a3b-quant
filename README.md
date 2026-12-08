@@ -54,6 +54,16 @@ Built from pinned commit `6212145e0131d3744171739ea5232afc6aaa7c76` of [`google/
 | **[`IteraCompute/cellgemma-e4b-NVFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-NVFP4)** | **9.19 GiB** (`9.87 GB`) | **2.04 GiB** *(-71.3%)* | **7.15 GiB** | **-36.2%** | **20.465 dB** | **12–16 GB+ NVIDIA Blackwell** |
 | **[`IteraCompute/cellgemma-e4b-MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4)** | **9.08 GiB** (`9.75 GB`) | **1.93 GiB** *(-72.9%)* | **7.15 GiB** | **-37.0%** | **18.931 dB** | **Blackwell W4A4 · RTX 30/40 Marlin · ROCm** |
 
+### 4. `openbmb/MiniCPM5-15B-A2.5B` (IMO/CMO Gold-Medal 15B Sparse MoE Agent, Apache 2.0)
+
+Built from pinned commit `7fb38b9e63b56bf2bf9558a961bccca65fc2d2b6` of [`openbmb/MiniCPM5-15B-A2.5B`](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) (`MiniCPM5MoEForCausalLM`), quantizing all 12,963 FFN / routed-expert matrices while preserving **100% native BF16/FP32** across all 28 Gated-Attention 512K layers (`use_gated_attention=true`), 27 Shared Experts, 27 Prefetch-Trained MoE Routers (`e_score_correction_bias`), `embed_tokens`, and `lm_head`:
+
+| Model / Release | Safetensors Size | Quantized Experts | Protected BF16/FP32 | VRAM vs BF16 | Mean Expert SQNR | Practical Single-GPU Tier |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `openbmb/MiniCPM5-15B-A2.5B` *(BF16)* | 27.95 GiB (`30.01 GB`) | — | 27.95 GiB | Baseline | Reference | 1× 48 GB *(won't fit 16/24 GB)* |
+| **[`IteraCompute/MiniCPM5-15B-A2.5B-NVFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4)** | **9.69 GiB** (`10.40 GB`) | **7.15 GiB** | **2.54 GiB** | **-65.3%** | **20.447 dB** | **1× 16 GB / 24 GB NVIDIA Blackwell** |
+| **[`IteraCompute/MiniCPM5-15B-A2.5B-MXFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-MXFP4)** | **9.29 GiB** (`9.98 GB`) | **6.75 GiB** | **2.54 GiB** | **-66.8%** | **18.985 dB** | **1× 12–16 GB+ (Blackwell / Marlin / ROCm)** |
+
 ---
 
 ## Which Format Should You Pick?
@@ -144,6 +154,7 @@ pytest -q
 - **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)**：GPU 常驻权重 **24.58 GiB / 23.64 GiB**（较 BF16 直降 **63.7% / 65.1%**），专家平均 SQNR **`20.479 dB / 18.897 dB`**，单卡 32 GB RTX 5090 即可部署。
 - **[`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4)**：权重从 `17.98 GiB` 压缩至 **8.73 GiB / 8.53 GiB**（直降 **51.5% / 52.6%**），主干线性层平均 SQNR **`20.469 dB / 18.936 dB`**，27 层视觉编码器、24 层 Gated DeltaNet 状态衰减门控（SASH 记忆）与 MTP 投机解码层 100% 保留原始 BF16。
 - **[`IteraCompute/cellgemma-e4b-NVFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4)**：总权重从 `14.40 GiB` 压缩至 **9.19 GiB / 9.08 GiB**（激活计算层从 `7.11 GiB` 压缩至 **2.04 GiB / 1.93 GiB**，直降 **71.3% / 72.9%**），平均 SQNR **`20.465 dB / 18.931 dB`**，28.2 万基因词表、逐层 PLE 查找表与全部 13 组二阶段 `decoders/*` 100% 原样保留。
+- **[`IteraCompute/MiniCPM5-15B-A2.5B-NVFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-MXFP4)**（全网首发 `MXFP4`）：权重从 `27.95 GiB` 直降至 **9.69 GiB / 9.29 GiB**（直降 **65.3% / 66.8%**），12,963 个专家/FFN 矩阵实测平均 SQNR **`20.447 dB / 18.985 dB`**，28 层 512K 门控注意力、27 层共享专家与预取路由器 100% 保留原始 BF16/FP32。
 
 ---
 
