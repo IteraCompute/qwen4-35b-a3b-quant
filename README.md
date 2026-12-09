@@ -64,6 +64,16 @@ Built from pinned commit `7fb38b9e63b56bf2bf9558a961bccca65fc2d2b6` of [`openbmb
 | **[`IteraCompute/MiniCPM5-15B-A2.5B-NVFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4)** | **9.69 GiB** (`10.40 GB`) | **7.15 GiB** | **2.54 GiB** | **-65.3%** | **20.447 dB** | **1× 16 GB / 24 GB NVIDIA Blackwell** |
 | **[`IteraCompute/MiniCPM5-15B-A2.5B-MXFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-MXFP4)** | **9.29 GiB** (`9.98 GB`) | **6.75 GiB** | **2.54 GiB** | **-66.8%** | **18.985 dB** | **1× 12–16 GB+ (Blackwell / Marlin / ROCm)** |
 
+### 5. `baidu/Unlimited-SVG` (2048×2048 Image-to-SVG Multimodal MoE, ~0.5B Active, MIT)
+
+Built from pinned commit `b639846504cd82058351bd2db65da17c4a848b6c` of [`baidu/Unlimited-SVG`](https://huggingface.co/baidu/Unlimited-SVG) (`UnlimitedSVGForCausalLM` / `DeepseekOCRForCausalLM`), quantizing all 2,115 FFN / routed-expert matrices while preserving **100% native BF16** across the entire DeepEncoder (`vision_model` CLIP-L-14 + `sam_model` SAM-ViT-B + `projector`), all 12 `self_attn` blocks, 11 Shared Experts, 11 MoE Routers, `embed_tokens`, and `lm_head`:
+
+| Model / Release | Safetensors Size | Quantized MoE/FFN | Protected BF16 | VRAM vs BF16 | Mean MoE SQNR | Practical Single-GPU Tier |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `baidu/Unlimited-SVG` *(BF16)* | 6.21 GiB (`6.67 GB`) | — | 6.21 GiB | Baseline | Reference | 1× 12–16 GB+ *(with 32K KV cache)* |
+| **[`IteraCompute/Unlimited-SVG-NVFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-NVFP4)** | **2.94 GiB** (`3.15 GB`) | **1.28 GiB** | **1.65 GiB** | **-52.7%** | **20.441 dB** | **1× 6–8 GB+ NVIDIA Blackwell** |
+| **[`IteraCompute/Unlimited-SVG-MXFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4)** | **2.87 GiB** (`3.08 GB`) | **1.21 GiB** | **1.65 GiB** | **-53.9%** | **18.981 dB** | **1× 4–8 GB+ (Blackwell / Marlin / ROCm)** |
+
 ---
 
 ## Which Format Should You Pick?
@@ -155,6 +165,7 @@ pytest -q
 - **[`IteraCompute/Lumine2-NVFP4`](https://huggingface.co/IteraCompute/Lumine2-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Lumine2-MXFP4)**：权重从 `17.98 GiB` 压缩至 **8.73 GiB / 8.53 GiB**（直降 **51.5% / 52.6%**），主干线性层平均 SQNR **`20.469 dB / 18.936 dB`**，27 层视觉编码器、24 层 Gated DeltaNet 状态衰减门控（SASH 记忆）与 MTP 投机解码层 100% 保留原始 BF16。
 - **[`IteraCompute/cellgemma-e4b-NVFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4)**：总权重从 `14.40 GiB` 压缩至 **9.19 GiB / 9.08 GiB**（激活计算层从 `7.11 GiB` 压缩至 **2.04 GiB / 1.93 GiB**，直降 **71.3% / 72.9%**），平均 SQNR **`20.465 dB / 18.931 dB`**，28.2 万基因词表、逐层 PLE 查找表与全部 13 组二阶段 `decoders/*` 100% 原样保留。
 - **[`IteraCompute/MiniCPM5-15B-A2.5B-NVFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-MXFP4)**（全网首发 `MXFP4`）：权重从 `27.95 GiB` 直降至 **9.69 GiB / 9.29 GiB**（直降 **65.3% / 66.8%**），12,963 个专家/FFN 矩阵实测平均 SQNR **`20.447 dB / 18.985 dB`**，28 层 512K 门控注意力、27 层共享专家与预取路由器 100% 保留原始 BF16/FP32。
+- **[`IteraCompute/Unlimited-SVG-NVFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4)**（全网首发 `NVFP4` & `MXFP4`）：权重从 `6.21 GiB` 压缩至 **2.94 GiB / 2.87 GiB**（直降 **52.7% / 53.9%**），2,115 个专家/FFN 矩阵实测平均 SQNR **`20.441 dB / 18.981 dB`**，完整 DeepEncoder（CLIP-L-14 + SAM-ViT-B + MlpProjector）、12 层自注意力、11 层共享专家与路由门控 100% 保留原始 BF16。
 
 ---
 
