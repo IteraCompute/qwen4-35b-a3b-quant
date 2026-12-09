@@ -58,6 +58,7 @@ PROTECTED_MODULE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(^|\.)projector(\.|$)"),
     re.compile(r"(^|\.)audio_tower(\.|$)"),
     re.compile(r"(^|\.)multi_modal_projector(\.|$)"),
+    re.compile(r"(^|\.)mlp_AR(\.|$)"),
     re.compile(r"^mtp(\.|$)"),
     re.compile(r"(^|\.)ple(\.|$)"),
     re.compile(r"norm", re.IGNORECASE),
