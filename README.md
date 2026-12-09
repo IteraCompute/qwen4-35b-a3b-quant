@@ -74,15 +74,27 @@ Built from pinned commit `b639846504cd82058351bd2db65da17c4a848b6c` of [`baidu/U
 | **[`IteraCompute/Unlimited-SVG-NVFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-NVFP4)** | **2.94 GiB** (`3.15 GB`) | **1.28 GiB** | **1.65 GiB** | **-52.7%** | **20.441 dB** | **1× 6–8 GB+ NVIDIA Blackwell** |
 | **[`IteraCompute/Unlimited-SVG-MXFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4)** | **2.87 GiB** (`3.08 GB`) | **1.21 GiB** | **1.65 GiB** | **-53.9%** | **18.981 dB** | **1× 4–8 GB+ (Blackwell / Marlin / ROCm)** |
 
-### 6. `IteraCompute/IteraCoder-4B-Adaptive` (1st-Party Adaptive-Thinking SWE & Tool-Use Qwen3.5-4B, Apache 2.0)
+### 6. `IteraCompute/IteraCoder-Adaptive` Family (`0.8B / 2B / 4B` Adaptive-Thinking SWE & Tool-Use Qwen3.5, Apache 2.0)
 
-Trained in-house by IteraCompute via two-stage `LoRA SFT + Monolithic ORPO` ([`github.com/IteraCompute/iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive), pinned BF16 commit `f5f2f1788dca6d9aefc4598289ba7088f24b0bb5`), improving deterministic 36-task Pass@1 by **+11.1 pp** (`41.7%` to `52.8%`) and cutting `fast`-tier `<think>` tokens by **-32.7%** while preserving all `297` `model.visual.*` tensors and `15` `mtp.*` speculative decoding tensors bit-for-bit in native BF16:
+Trained in-house by IteraCompute via two-stage `LoRA SFT + Monolithic ORPO` ([`github.com/IteraCompute/iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive), preserving 100% of `model.visual.*` and `mtp.*` speculative decoding tensors bit-for-bit):
 
 | Model / Release | Safetensors Size | Quantized Linear | Protected BF16 (Vision + MTP + Gates) | VRAM vs BF16 | Mean Linear SQNR | Practical Single-GPU Tier |
 | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| [`IteraCompute/IteraCoder-4B-Adaptive`](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive) *(BF16)* | 8.68 GiB (`9.32 GB`) | — | 8.68 GiB | Baseline | Reference | 1× 16–24 GB+ GPU |
 | **[`IteraCompute/IteraCoder-4B-Adaptive-NVFP4`](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive-NVFP4)** | **3.91 GiB** (`4.20 GB`) | **1.87 GiB** | **2.04 GiB** | **-55.0%** | **20.456 dB** | **1× 8 GB+ NVIDIA Blackwell** |
 | **[`IteraCompute/IteraCoder-4B-Adaptive-MXFP4`](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive-MXFP4)** | **3.80 GiB** (`4.08 GB`) | **1.76 GiB** | **2.04 GiB** | **-56.2%** | **18.974 dB** | **1× 8 GB+ (Blackwell / Marlin / ROCm)** |
+| **[`IteraCompute/IteraCoder-2B-Adaptive-NVFP4`](https://huggingface.co/IteraCompute/IteraCoder-2B-Adaptive-NVFP4)** | **2.40 GiB** (`2.58 GB`) | **0.72 GiB** | **1.68 GiB** | **-43.4%** | **20.490 dB** | **1× 4–6 GB+ Laptop / Edge Blackwell** |
+| **[`IteraCompute/IteraCoder-2B-Adaptive-MXFP4`](https://huggingface.co/IteraCompute/IteraCoder-2B-Adaptive-MXFP4)** | **2.36 GiB** (`2.53 GB`) | **0.68 GiB** | **1.68 GiB** | **-44.3%** | **18.875 dB** | **1× 4–6 GB+ (Blackwell / Marlin / ROCm)** |
+| **[`IteraCompute/IteraCoder-0.8B-Adaptive-NVFP4`](https://huggingface.co/IteraCompute/IteraCoder-0.8B-Adaptive-NVFP4)** | **0.96 GiB** (`1.03 GB`) | **0.26 GiB** | **0.70 GiB** | **-40.9%** | **20.476 dB** | **1× 2–4 GB+ Sub-1 GiB Edge GPU** |
+| **[`IteraCompute/IteraCoder-0.8B-Adaptive-MXFP4`](https://huggingface.co/IteraCompute/IteraCoder-0.8B-Adaptive-MXFP4)** | **0.95 GiB** (`1.02 GB`) | **0.25 GiB** | **0.70 GiB** | **-41.8%** | **18.917 dB** | **1× 2–4 GB+ Sub-1 GiB Edge GPU** |
+
+### 7. `PaddlePaddle/PaddleOCR-VL-1.8` & `openeurollm/prelude-base` (Blue-Ocean OCR VLM & Multilingual Qwen3-9B, Apache 2.0)
+
+| Model / Release | Upstream Base | Safetensors Size | Protected BF16 | VRAM vs BF16 | Mean Linear SQNR | Practical Single-GPU Tier |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| **[`IteraCompute/PaddleOCR-VL-1.8-NVFP4`](https://huggingface.co/IteraCompute/PaddleOCR-VL-1.8-NVFP4)** | [`PaddlePaddle/PaddleOCR-VL-1.8`](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) (`1.79 GiB`) | **1.44 GiB** | **1.31 GiB** *(Vision + `mlp_AR`)* | **-19.1%** | **20.472 dB** | **1× 4–6 GB+ Edge / OCR Server** |
+| **[`IteraCompute/PaddleOCR-VL-1.8-MXFP4`](https://huggingface.co/IteraCompute/PaddleOCR-VL-1.8-MXFP4)** | [`PaddlePaddle/PaddleOCR-VL-1.8`](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) (`1.79 GiB`) | **1.44 GiB** | **1.31 GiB** *(Vision + `mlp_AR`)* | **-19.5%** | **18.927 dB** | **1× 4–6 GB+ (Blackwell / Marlin / ROCm)** |
+| **[`IteraCompute/prelude-base-NVFP4`](https://huggingface.co/IteraCompute/prelude-base-NVFP4)** | [`openeurollm/prelude-base`](https://huggingface.co/openeurollm/prelude-base) (`16.94 GiB`) | **7.64 GiB** | **4.00 GiB** *(Embed + Head)* | **-54.9%** | **20.448 dB** | **1× 12 GB+ NVIDIA Blackwell** |
+| **[`IteraCompute/prelude-base-MXFP4`](https://huggingface.co/IteraCompute/prelude-base-MXFP4)** | [`openeurollm/prelude-base`](https://huggingface.co/openeurollm/prelude-base) (`16.94 GiB`) | **7.44 GiB** | **4.00 GiB** *(Embed + Head)* | **-56.1%** | **19.007 dB** | **1× 10–12 GB+ (Blackwell / Marlin / ROCm)** |
 
 ---
 
