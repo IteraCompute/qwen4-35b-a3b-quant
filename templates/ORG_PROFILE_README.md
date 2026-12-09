@@ -9,10 +9,25 @@ pinned: false
 
 # IteraCompute
 
-**OpenAI-compatible inference & open-source microscaling (`NVFP4` / `OCP MXFP4`) model quantizations.**  
-Explore our [Model API Catalog](https://iteracompute.com/models/) · [Auto Routing](https://iteracompute.com/auto/) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+**OpenAI-compatible inference, open-source adaptive post-training (`IteraCoder`), & microscaling (`NVFP4` / `OCP MXFP4`) model quantizations.**  
+Explore our [Model API Catalog](https://iteracompute.com/models/) · [Auto Routing](https://iteracompute.com/auto/) · [IteraCoder-4B-Adaptive Collection](https://huggingface.co/collections/IteraCompute/iteracoder-4b-adaptive-release-family-6b18fca94c0b2c3f98c28deb) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [GitHub Organization](https://github.com/IteraCompute)
 
-IteraCompute Artificial Intelligence Technology (Chongqing) Co., Ltd. provides reliable, usage-based inference for open-weight models through OpenAI-compatible APIs alongside reproducible, structurally verified `compressed-tensors` `NVFP4` and `MXFP4` checkpoints for NVIDIA Blackwell, Hopper/Ampere Marlin, and AMD ROCm deployments.
+IteraCompute Artificial Intelligence Technology (Chongqing) Co., Ltd. provides reliable, usage-based inference for open-weight models through OpenAI-compatible APIs alongside reproducible open-source post-training (`LoRA SFT + ORPO`) and structurally verified `compressed-tensors` `NVFP4` and `MXFP4` checkpoints for NVIDIA Blackwell, Hopper/Ampere Marlin, and AMD ROCm deployments.
+
+---
+
+## Flagship Open-Source Fine-Tune — `IteraCoder-4B-Adaptive`
+
+Our first end-to-end adaptive-reasoning SWE, coding, and structured tool-use release family built on [`Qwen/Qwen3.5-4B`](https://huggingface.co/Qwen/Qwen3.5-4B) (`Apache-2.0`). Trained via two-stage `LoRA SFT + Monolithic ORPO` (`96.2%` preference accuracy) and merged directly over raw `safetensors` shards to preserve **100% of all 297 `model.visual.*` Vision Encoder tensors and 15 `mtp.*` speculative decoding tensors bit-for-bit**. On our frozen 36-task deterministic benchmark (`eval_comparison.json`), overall Pass@1 rises from **41.7% to 52.8% (+11.1 pp)** (`fast`-tier accuracy **57.1% to 85.7%**) while cutting `fast`-tier `<think>` tokens by **-32.7%** and maintaining **100.0%** structured tool-use accuracy.
+
+| Release Artifact | Type | Footprint / Volume | Highlights |
+| --- | --- | ---: | --- |
+| [**`IteraCompute/IteraCoder-4B-Adaptive`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive) | `Model (BF16)` | **8.68 GiB** (`738` tensors) | Full BF16 fine-tune (`+11.1 pp` Pass@1, `-32.7%` fast `<think>`, Vision + MTP intact) |
+| [**`IteraCompute/IteraCoder-4B-Adaptive-NVFP4`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive-NVFP4) | `Model (NVFP4)` | **3.91 GiB** *(-55.0%)* | **20.456 dB** SQNR · `group_size=16`, shared fused scales, 8 GB+ Blackwell |
+| [**`IteraCompute/IteraCoder-4B-Adaptive-MXFP4`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive-MXFP4) | `Model (MXFP4)` | **3.80 GiB** *(-56.2%)* | **18.974 dB** SQNR · `OCP MXFP4` (`group_size=32`, E8M0 MSE), Blackwell / Marlin / ROCm |
+| [**`IteraCompute/IteraCoder-Adaptive-Agent-SFT-ORPO`**](https://huggingface.co/datasets/IteraCompute/IteraCoder-Adaptive-Agent-SFT-ORPO) | `Dataset` | **1,199 SFT · 505 ORPO** | Apache-2.0 adaptive `fast` / `deep` agent, SWE & tool-use trajectories |
+
+- **Collection:** [IteraCoder-4B-Adaptive Release Family](https://huggingface.co/collections/IteraCompute/iteracoder-4b-adaptive-release-family-6b18fca94c0b2c3f98c28deb) · **Open-Source Training & Eval Pipeline:** [`github.com/IteraCompute/iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive)
 
 ---
 
@@ -22,6 +37,8 @@ All checkpoints preserve **100% native BF16** on sensitive modules (attention/re
 
 | Checkpoint | Upstream Base | Format & Precision | GPU Weight Footprint | Mean SQNR | Single-GPU Target |
 | --- | --- | --- | ---: | ---: | --- |
+| [**`IteraCompute/IteraCoder-4B-Adaptive-NVFP4`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive-NVFP4) | [`IteraCompute/IteraCoder-4B-Adaptive`](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive) | `NVFP4` (`group_size=16`, fused scales) + BF16 Vision & MTP | **3.91 GiB** *(-55.0% vs BF16)* | **20.456 dB** | 1× 8 GB+ NVIDIA Blackwell |
+| [**`IteraCompute/IteraCoder-4B-Adaptive-MXFP4`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive-MXFP4) | [`IteraCompute/IteraCoder-4B-Adaptive`](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive) | `OCP MXFP4` (`group_size=32`, E8M0 MSE) + BF16 Vision & MTP | **3.80 GiB** *(-56.2% vs BF16)* | **18.974 dB** | 1× 8 GB+ (Blackwell / Marlin / ROCm) |
 | [**`IteraCompute/Qwen4-35B-A3B-NVFP4`**](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) | `NVFP4` (`group_size=16`) + FP8 PLE | **24.58 GiB** *(-63.7% vs BF16)* | **20.479 dB** | 1× 32 GB RTX 5090 |
 | [**`IteraCompute/Qwen4-35B-A3B-MXFP4`**](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4) | [`Qwen/Qwen4-35B-A3B`](https://huggingface.co/Qwen/Qwen4-35B-A3B) | `OCP MXFP4` (`group_size=32`, E8M0 MSE) + FP8 PLE | **23.64 GiB** *(-65.1% vs BF16)* | **18.897 dB** | 1× 32 GB (Blackwell / Marlin / ROCm) |
 | [**`IteraCompute/MiniCPM5-15B-A2.5B-NVFP4`**](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4) | [`openbmb/MiniCPM5-15B-A2.5B`](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B) | `NVFP4` (`group_size=16`) + BF16 512K Gated Attn & Routers | **9.69 GiB** *(-65.3% vs BF16)* | **20.447 dB** | 1× 16 GB / 24 GB Blackwell |
@@ -37,7 +54,7 @@ All checkpoints preserve **100% native BF16** on sensitive modules (attention/re
 - **Official Collection:** [NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 - **Reproducible Scripts & 1-Click Colab Notebooks:** [`github.com/IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
 
-**中文简介**：IteraCompute 持续开源面向 vLLM / SGLang 生产推理的 **`NVFP4`** 与 **`OCP MXFP4`** 混合精度量化权重。所有发布版本均对视觉编码器、注意力/线性注意力状态门控、词表与 MTP 投机解码层保留 100% 原始 BF16 精度，提供实测重建信噪比（SQNR）与完整 `SHA256SUMS` 校验清单，配套流式量化脚本与一键复现 Colab Notebook 全部开源。
+**中文简介**：IteraCompute 持续开源自研后训练模型家族（首期推出基于 `Qwen/Qwen3.5-4B` 两阶段 `LoRA SFT + ORPO` 训练的自适应思考代码/工具调用智能体 [**`IteraCoder-4B-Adaptive`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive)，36 题评测总准确率 `+11.1 pp`、快速模式 `<think>` 降低 `32.7%` 且 100% 保留视觉与 MTP 投机解码层）以及面向 vLLM / SGLang 生产推理的 **`NVFP4`** 与 **`OCP MXFP4`** 混合精度量化权重。所有发布版本均提供实测重建信噪比（SQNR）与完整 `SHA256SUMS` 校验清单，配套训练、评测与流式量化脚本全部开源。
 
 ---
 
