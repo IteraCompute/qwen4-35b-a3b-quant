@@ -65,6 +65,9 @@ PROTECTED_TENSOR_PREFIXES = (
     "model.embed_tokens_per_layer.",
     "model.language_model.embed_tokens.",
     "model.visual.",
+    "model.vision_model.",
+    "model.sam_model.",
+    "model.projector.",
     "mtp.",
 )
 

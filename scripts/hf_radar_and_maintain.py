@@ -381,6 +381,7 @@ def scaffold_colab(
     org: str,
     notebook_out: Path | None,
     git_repo_url: str,
+    protect_attention: bool = False,
     collection_slug: str = "IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775",
 ) -> dict:
     from huggingface_hub import HfApi
@@ -436,6 +437,7 @@ def scaffold_colab(
     nv_repo = f"{org}/{short_name}-NVFP4"
     mx_repo = f"{org}/{short_name}-MXFP4"
 
+    protect_attn_flag = " --protect-attention" if protect_attention else ""
     nb = {
         "nbformat": 4,
         "nbformat_minor": 5,
@@ -542,7 +544,7 @@ def scaffold_colab(
                     "else:\n",
                     "    src_flag = '--streaming-hf'\n",
                     "\n",
-                    f"!python -u /content/qwen4-35b-a3b-quant/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format nvfp4 {{src_flag}} --output-dir \"{{NVFP4_DIR}}\" --model-card-template \"/content/qwen4-35b-a3b-quant/templates/{nv_tpl.name}\"\n",
+                    f"!python -u /content/qwen4-35b-a3b-quant/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format nvfp4{protect_attn_flag} {{src_flag}} --output-dir \"{{NVFP4_DIR}}\" --model-card-template \"/content/qwen4-35b-a3b-quant/templates/{nv_tpl.name}\"\n",
                     "!python -u /content/qwen4-35b-a3b-quant/scripts/validate_artifact.py \"{NVFP4_DIR}\" --format nvfp4_ct --profile generic\n",
                     "import json as _json\n",
                     "nv_stats = _json.loads((NVFP4_DIR / 'quantization-run.json').read_text())\n",
@@ -568,7 +570,7 @@ def scaffold_colab(
                     f"MXFP4_DIR = Path('/content/exports/{slug}_mxfp4')\n",
                     "src_flag = f'--source-dir {SOURCE_DIR}' if (SOURCE_DIR / 'config.json').is_file() else '--streaming-hf'\n",
                     "\n",
-                    f"!python -u /content/qwen4-35b-a3b-quant/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format mxfp4 {{src_flag}} --output-dir \"{{MXFP4_DIR}}\" --model-card-template \"/content/qwen4-35b-a3b-quant/templates/{mx_tpl.name}\"\n",
+                    f"!python -u /content/qwen4-35b-a3b-quant/scripts/quantize_universal_ct.py --model-id \"{model_id}\" --revision \"{revision}\" --format mxfp4{protect_attn_flag} {{src_flag}} --output-dir \"{{MXFP4_DIR}}\" --model-card-template \"/content/qwen4-35b-a3b-quant/templates/{mx_tpl.name}\"\n",
                     "!python -u /content/qwen4-35b-a3b-quant/scripts/validate_artifact.py \"{MXFP4_DIR}\" --format mxfp4 --profile generic\n",
                     "import json as _json\n",
                     "mx_stats = _json.loads((MXFP4_DIR / 'quantization-run.json').read_text())\n",
@@ -618,6 +620,11 @@ def main(argv: list[str] | None = None) -> None:
         "--git-repo-url",
         default="https://github.com/IteraCompute/qwen4-35b-a3b-quant.git",
     )
+    p_scaf.add_argument(
+        "--protect-attention",
+        action="store_true",
+        help="Include --protect-attention in generated Colab quantization commands",
+    )
 
     args = parser.parse_args(argv)
     repo_root = Path(__file__).resolve().parent.parent
@@ -641,6 +648,7 @@ def main(argv: list[str] | None = None) -> None:
             org=args.org,
             notebook_out=args.notebook_out,
             git_repo_url=args.git_repo_url,
+            protect_attention=bool(args.protect_attention),
         )
         print(json.dumps(payload, indent=2, ensure_ascii=False))
 

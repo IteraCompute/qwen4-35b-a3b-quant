@@ -54,6 +54,8 @@ PROTECTED_MODULE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(^|\.)visual(\.|$)"),
     re.compile(r"(^|\.)vision_model(\.|$)"),
     re.compile(r"(^|\.)vision_tower(\.|$)"),
+    re.compile(r"(^|\.)sam_model(\.|$)"),
+    re.compile(r"(^|\.)projector(\.|$)"),
     re.compile(r"(^|\.)audio_tower(\.|$)"),
     re.compile(r"(^|\.)multi_modal_projector(\.|$)"),
     re.compile(r"^mtp(\.|$)"),

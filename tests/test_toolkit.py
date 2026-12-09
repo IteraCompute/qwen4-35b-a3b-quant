@@ -602,5 +602,43 @@ def test_generic_nvfp4_ct_validator_enforces_shared_fused_global_scale(tmp_path:
         validate_artifact(val_dir, expected_format="nvfp4_ct")
 
 
+def test_universal_protects_deepencoder_sam_and_projector_and_quantizes_unlimited_svg_moe(tmp_path: Path):
+    from quantize_universal_ct import build_universal_quantization_config, should_quantize_weight
+
+    for gs in (16, 32):
+        # DeepEncoder vision components + MoE shared experts + routers + attention (when protected) stay BF16
+        assert not should_quantize_weight("model.vision_model.transformer.layers.0.mlp.fc1.weight", (4096, 1024), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.sam_model.blocks.0.attn.qkv.weight", (2304, 768), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.sam_model.blocks.0.mlp.lin1.weight", (3072, 768), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.projector.layers.weight", (1280, 2048), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.layers.1.mlp.shared_experts.gate_proj.weight", (1792, 1280), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.layers.1.mlp.gate.weight", (64, 1280), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.layers.0.self_attn.q_proj.weight", (1280, 1280), "BF16", gs, protect_attention=True)
+        # Layer 0 dense MLP and Layers 1..11 routed experts are divisible by 16 and 32
+        assert should_quantize_weight("model.layers.0.mlp.gate_proj.weight", (6848, 1280), "BF16", gs, protect_attention=True)
+        assert should_quantize_weight("model.layers.0.mlp.down_proj.weight", (1280, 6848), "BF16", gs, protect_attention=True)
+        assert should_quantize_weight("model.layers.1.mlp.experts.0.gate_proj.weight", (896, 1280), "BF16", gs, protect_attention=True)
+        assert should_quantize_weight("model.layers.1.mlp.experts.0.down_proj.weight", (1280, 896), "BF16", gs, protect_attention=True)
+
+    # validate_artifact rejects quantized model.sam_model or model.projector tensors
+    val_dir = tmp_path / "sam_violation"
+    val_dir.mkdir()
+    (val_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (val_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (val_dir / "quantization-run.json").write_text("{}", encoding="utf-8")
+    (val_dir / "config.json").write_text(
+        json.dumps({"model_type": "deepseek_vl_v2", "quantization_config": build_universal_quantization_config("mxfp4", ["lm_head"])}),
+        encoding="utf-8",
+    )
+    bad_specs = {
+        "model.sam_model.blocks.0.mlp.lin1.weight_packed": ("U8", [64, 32], b"\x11" * (64 * 32)),
+        "model.sam_model.blocks.0.mlp.lin1.weight_scale": ("U8", [64, 2], b"\x7d" * (64 * 2)),
+    }
+    _write_synthetic_safetensors(val_dir / "model.safetensors", bad_specs)
+    with pytest.raises(ValueError, match="Protected layers"):
+        validate_artifact(val_dir, expected_format="mxfp4")
+
+
+
 
 
