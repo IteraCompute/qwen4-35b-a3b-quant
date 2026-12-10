@@ -39,6 +39,7 @@ tags:
 [![Format](https://img.shields.io/badge/Format-NVFP4_W4A16_compressed--tensors-090D16?style=flat-square)](#quantization-fidelity--architecture-map)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](https://huggingface.co/openbmb/MiniCPM5-15B-A2.5B)
 [![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-27_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 
 [Download & Verify](#download--verify) · [Serve with vLLM](#serve-with-vllm) · [VRAM Comparison](#memory--deployment-comparison) · [NVFP4 vs MXFP4](#choosing-between-nvfp4-and-mxfp4) · [中文说明](#中文说明)
 
@@ -123,3 +124,12 @@ vllm serve ./MiniCPM5-15B-A2.5B-NVFP4 \
 - **权重从 {{SOURCE_GIB}} GiB 直降至 {{TOTAL_GIB}} GiB（节省 {{VRAM_SAVINGS_PCT}}%）**：原版 BF16 无法装入 24 GB 单卡；本版本让 **16 GB（RTX 5080 / 5070 Ti）与 24–32 GB（RTX 5090）** 单卡即可高并发部署，并留出充裕显存跑长上下文 Agent 任务。
 - **门控注意力 + 共享专家 + 路由器 100% 原始精度保护**：全量 28 层门控自注意力（`use_gated_attention=true`）、27 层共享专家、27 层预取路由门控（含 FP32 `e_score_correction_bias`）与词表/`lm_head` 100% 保留原始 BF16/FP32；12,963 个 FFN/专家矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**。
 - **跨代显卡姊妹版**：如使用 RTX 3090 / 4080 / 4090 / A100 / H100（Marlin W4A16）或 AMD ROCm，推荐选用全网首发的 [`IteraCompute/MiniCPM5-15B-A2.5B-MXFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-MXFP4)。
+
+---
+
+<div align="center">
+
+Maintained by **[IteraCompute](https://iteracompute.com/)** · [Hugging Face Org](https://huggingface.co/IteraCompute) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)  
+<sub>Independent community quantization under Apache 2.0, unaffiliated with OpenBMB, NVIDIA, or AMD. Full provenance in `quantization-run.json`.</sub>
+
+</div>

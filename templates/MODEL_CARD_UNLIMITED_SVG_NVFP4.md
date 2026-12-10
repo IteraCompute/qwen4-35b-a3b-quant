@@ -38,6 +38,7 @@ tags:
 [![Format](https://img.shields.io/badge/Format-NVFP4_W4A16_compressed--tensors-090D16?style=flat-square)](#quantization-fidelity--architecture-map)
 [![License](https://img.shields.io/badge/License-MIT-087DFF?style=flat-square)](https://huggingface.co/baidu/Unlimited-SVG)
 [![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-27_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 
 [Download & Verify](#download--verify) · [Serve with vLLM](#serve-with-vllm) · [VRAM Comparison](#memory--deployment-comparison) · [NVFP4 vs MXFP4](#choosing-between-nvfp4-and-mxfp4) · [中文说明](#中文说明)
 
@@ -63,7 +64,7 @@ tags:
 | --- | ---: | ---: | ---: | --- |
 | [`baidu/Unlimited-SVG`](https://huggingface.co/baidu/Unlimited-SVG) *(BF16)* | {{SOURCE_GIB}} GiB (`{{SOURCE_GB}} GB`) | Baseline | Reference | 12–16 GB+ *(with 32K KV cache)* |
 | **`IteraCompute/Unlimited-SVG-NVFP4`** *(this repo)* | **{{TOTAL_GIB}} GiB** (`{{TOTAL_GB}} GB`) | **-{{VRAM_SAVINGS_PCT}}%** | **{{MEAN_SQNR_DB}} dB** | **6–8 GB+ NVIDIA Blackwell (RTX 5070 / 5080 / 5090)** |
-| [`IteraCompute/Unlimited-SVG-MXFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4) | ~2.9–3.0 GiB *(see repo)* | ~-52% | Measured in repo | **4–8 GB+ (Blackwell / RTX 30–40 & Hopper Marlin / ROCm)** |
+| [`IteraCompute/Unlimited-SVG-MXFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4) | **2.87 GiB** (`3.08 GB`) | **-53.9%** | **18.981 dB** | **4–8 GB+ (Blackwell / RTX 30–40 & Hopper Marlin / ROCm)** |
 
 *Exact byte breakdown of this checkpoint: quantized NVFP4 FFN/expert + scale tensors = `{{QUANT_SHARDS_GIB}} GiB`, native BF16 protected tensors (`vision_model`, `sam_model`, `projector`, `self_attn`, `shared_experts`, `mlp.gate`, `embed_tokens`, `lm_head`, norms) = `{{PROTECTED_BF16_GIB}} GiB` across `{{OUTPUT_SHARDS}}` safetensors shard(s).*
 
@@ -125,3 +126,12 @@ vllm serve ./Unlimited-SVG-NVFP4 \
 - **权重体积从 {{SOURCE_GIB}} GiB 压缩至 {{TOTAL_GIB}} GiB（节省 {{VRAM_SAVINGS_PCT}}%）**：全量 **{{QUANTIZED_MATRICES}}** 个路由专家与 Layer 0 稠密 FFN 矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，单张 6–8 GB 显存显卡即可流畅承载 32K 上下文长序列 SVG 生成。
 - **DeepEncoder 视觉编码器 + 注意力 + 共享专家 100% 原始精度保护**：完整保留 **CLIP-L-14 + SAM-ViT-B（`model.sam_model.*`）+ `MlpProjector`** 视觉前端、全部 **12 层自注意力**、**11 层共享专家与路由门控** 以及词表 / `lm_head` 的原生 BF16 精度，确保细小文字、几何线条与路径坐标零量化模糊。
 - **跨代显卡姊妹版**：如使用 RTX 3090 / 4080 / 4090 / A100 / H100（Marlin W4A16）或 AMD ROCm，推荐选用 [`IteraCompute/Unlimited-SVG-MXFP4`](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4)。
+
+---
+
+<div align="center">
+
+Maintained by **[IteraCompute](https://iteracompute.com/)** · [Hugging Face Org](https://huggingface.co/IteraCompute) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)  
+<sub>Independent community quantization under MIT License, unaffiliated with Baidu, NVIDIA, or AMD. Full provenance in `quantization-run.json`.</sub>
+
+</div>

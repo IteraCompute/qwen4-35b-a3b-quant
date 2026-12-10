@@ -37,6 +37,10 @@ tags:
 [![SQNR](https://img.shields.io/badge/Mean_SQNR-{{MEAN_SQNR_DB}}_dB-0055FF?style=flat-square)](#memory--fidelity-comparison)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](https://huggingface.co/google/cellgemma-e4b)
 [![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-27_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+
+
+[Download & Serve](#download--serve-with-vllm) · [Memory Comparison](#memory--fidelity-comparison) · [NVFP4 vs MXFP4](#choosing-between-nvfp4-and-mxfp4) · [Architecture Map](#quantization-fidelity--architecture-map) · [中文说明](#中文说明)
 
 </div>
 
@@ -66,6 +70,25 @@ tags:
 
 ---
 
+## Choosing Between NVFP4 and MXFP4
+
+| Priority | Recommended Build | Why |
+| --- | --- | --- |
+| **Highest active weight fidelity + NVIDIA Blackwell** | **`IteraCompute/cellgemma-e4b-NVFP4`** *(this repo)* | Finer `group_size=16` + FP8-E4M3 block scales yield **20.465 dB** SQNR (**+1.53 dB** over MXFP4) with shared fused vLLM scales. |
+| **Cross-GPU support (RTX 30/40 & Hopper Marlin + Blackwell + AMD ROCm)** | [`IteraCompute/cellgemma-e4b-MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4) | Open OCP MXFP4 (`group_size=32`, E8M0 MSE scales, **18.931 dB** SQNR) at `9.08 GiB` total (`1.93 GiB` active linears). |
+
+---
+
+## Quantization Fidelity & Architecture Map
+
+| Module Group | Precision | Details |
+| --- | --- | --- |
+| Active 42-Layer Gemma 4 E4B Transformer Linear Projections (`258` matrices) | **NVFP4 (W4A16)** | E2M1 4-bit weights, `group_size=16`, FP8-E4M3 scales, shared fused FP32 global scales (`2.04 GiB`, **-71.3%** vs BF16, **20.465 dB** mean SQNR) |
+| 282K Gene Embeddings (`model.embed_tokens`, tied `lm_head`) & Per-Layer Embeddings (`embed_tokens_per_layer`, `per_layer_*`) | **BF16 (Unchanged)** | Preserves exact single-token gene symbol logits (`+GENE` / `-GENE`) and Gemma 4 PLE lookup (`7.15 GiB` total protected) |
+| All 13 Stage-2 `ExpressionDecoder` Submodels (`decoders/*`) & Reference JSONs | **Original Precision** | Bundled untouched for drop-in continuous log-fold change (`LFC`) inference |
+
+---
+
 ## Download & Serve with vLLM
 
 ```bash
@@ -87,3 +110,12 @@ vllm serve ./cellgemma-e4b-NVFP4 \
 **`IteraCompute/cellgemma-e4b-NVFP4`** 是 [IteraCompute](https://iteracompute.com/) 基于 Google DeepMind 单细胞生物微扰预测大模型 [`google/cellgemma-e4b`](https://huggingface.co/google/cellgemma-e4b)（Apache 2.0，commit `{{SOURCE_REVISION_SHORT}}`）构建的首发 **`NVFP4` (`compressed-tensors` W4A16) 混合精度量化版本**：
 - **激活计算层压缩约 71%，总权重从 {{SOURCE_GIB}} GiB 降至 {{TOTAL_GIB}} GiB（节省 {{VRAM_SAVINGS_PCT}}%）**：258 个 Gemma 4 E4B 主干线性矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，单张 12 GB / 16 GB 显卡即可使用 vLLM 进行高并发微扰基因排序推理；
 - **生信关键模块 100% 原始精度保留**：完整保留 28.2 万词表（含 2 万人类蛋白编码基因单 Token 嵌入）、逐层 PLE 查找表（`embed_tokens_per_layer`）以及全部 **13 组二阶段 `decoders/*` 连续表达量解码器**，可直接无缝替换原仓路径；跨卡（RTX 30/40 / H100 Marlin / ROCm）用户亦可选用姊妹版 [`IteraCompute/cellgemma-e4b-MXFP4`](https://huggingface.co/IteraCompute/cellgemma-e4b-MXFP4)。
+
+---
+
+<div align="center">
+
+Maintained by **[IteraCompute](https://iteracompute.com/)** · [Hugging Face Org](https://huggingface.co/IteraCompute) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)  
+<sub>Independent community quantization under Apache 2.0, unaffiliated with Google DeepMind, NVIDIA, or AMD. Full provenance in `quantization-run.json`.</sub>
+
+</div>
