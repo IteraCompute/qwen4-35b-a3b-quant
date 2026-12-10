@@ -639,6 +639,112 @@ def test_universal_protects_deepencoder_sam_and_projector_and_quantizes_unlimite
         validate_artifact(val_dir, expected_format="mxfp4")
 
 
+def test_universal_protects_ultravox_audio_and_shares_k_eq_v_fused_scales(tmp_path: Path):
+    torch = pytest.importorskip("torch")
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+    from quantize_universal_ct import should_quantize_weight
+
+    for gs in (16, 32):
+        assert not should_quantize_weight("audio_tower.layers.0.self_attn.q_proj.weight", (1280, 1280), "BF16", gs)
+        assert not should_quantize_weight("audio_tower.layers.0.fc1.weight", (5120, 1280), "BF16", gs)
+        assert not should_quantize_weight("multi_modal_projector.linear_1.weight", (4096, 10240), "BF16", gs)
+        assert not should_quantize_weight("multi_modal_projector.linear_2.weight", (5376, 2048), "BF16", gs)
+        assert not should_quantize_weight("language_model.model.embed_tokens.weight", (262144, 5376), "BF16", gs)
+        assert should_quantize_weight("language_model.model.layers.5.self_attn.q_proj.weight", (4096, 5376), "BF16", gs)
+        assert should_quantize_weight("language_model.model.layers.5.self_attn.k_proj.weight", (2048, 5376), "BF16", gs)
+        assert should_quantize_weight("language_model.model.layers.5.mlp.gate_proj.weight", (21504, 5376), "BF16", gs)
+
+    # End-to-end MXFP4 with Ultravox audio_tower, multi_modal_projector, router/head.safetensors, and k_eq_v full_attention
+    src_dir = tmp_path / "sov_src"
+    src_dir.mkdir()
+    (src_dir / "router").mkdir()
+    (src_dir / "router" / "head.safetensors").write_bytes(b"router_head")
+    (src_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (src_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (src_dir / "config.json").write_text(
+        json.dumps({"model_type": "ultravox", "architectures": ["UltravoxModel"]}),
+        encoding="utf-8",
+    )
+
+    torch.manual_seed(11)
+    s1 = {
+        "audio_tower.layers.0.fc1.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "multi_modal_projector.linear_1.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+        "language_model.model.embed_tokens.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "language_model.model.layers.5.self_attn.q_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+    }
+    s2 = {
+        "language_model.model.layers.5.self_attn.k_proj.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "language_model.model.layers.5.self_attn.o_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+        "language_model.model.layers.5.mlp.gate_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "language_model.model.layers.5.mlp.up_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "language_model.model.layers.5.mlp.down_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+    }
+    safetensors_torch.save_file(s1, str(src_dir / "model-00001-of-00002.safetensors"))
+    safetensors_torch.save_file(s2, str(src_dir / "model-00002-of-00002.safetensors"))
+    weight_map = {k: "model-00001-of-00002.safetensors" for k in s1}
+    weight_map.update({k: "model-00002-of-00002.safetensors" for k in s2})
+    (src_dir / "model.safetensors.index.json").write_text(json.dumps({"weight_map": weight_map}), encoding="utf-8")
+
+    out_dir = tmp_path / "sov_mxfp4_out"
+    rev = "7afe5258479f60e3a1f00d44070fd8ced82f3bb4"
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_universal_ct.py"),
+            "--model-id",
+            "salesforce-sovereign-intelligence/SOV-Omni-1-Mini",
+            "--revision",
+            rev,
+            "--format",
+            "mxfp4",
+            "--source-dir",
+            str(src_dir),
+            "--output-dir",
+            str(out_dir),
+            "--model-card-template",
+            str(REPO_ROOT / "templates" / "MODEL_CARD_SOV_OMNI_1_MINI_MXFP4.md"),
+        ],
+        check=True,
+    )
+    res = validate_artifact(out_dir, expected_format="mxfp4", profile="generic")
+    assert res["status"] == "structural_preflight_passed"
+    assert res["packed_linear_weights"] == 6
+    assert (out_dir / "router" / "head.safetensors").is_file()
+    rendered = (out_dir / "README.md").read_text(encoding="utf-8")
+    assert "{{" not in rendered
+    assert rev in rendered
+
+    # Also verify k_eq_v (q_proj + k_proj without v_proj) shared global scale validation in NVFP4
+    from quantize_universal_ct import build_universal_quantization_config
+
+    nv_val = tmp_path / "sov_nv_val"
+    nv_val.mkdir()
+    (nv_val / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (nv_val / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (nv_val / "quantization-run.json").write_text("{}", encoding="utf-8")
+    (nv_val / "config.json").write_text(
+        json.dumps({"model_type": "ultravox", "quantization_config": build_universal_quantization_config("nvfp4", [])}),
+        encoding="utf-8",
+    )
+    shared = b"\x00\x00\x80\x3f"
+    nv_specs = {
+        "audio_tower.layers.0.fc1.weight": ("BF16", [64, 64], b"\x00" * (64 * 64 * 2)),
+        "multi_modal_projector.linear_1.weight": ("BF16", [64, 64], b"\x00" * (64 * 64 * 2)),
+        "language_model.model.layers.5.self_attn.q_proj.weight_packed": ("U8", [64, 32], b"\x11" * (64 * 32)),
+        "language_model.model.layers.5.self_attn.q_proj.weight_scale": ("F8_E4M3", [64, 4], b"\x38" * (64 * 4)),
+        "language_model.model.layers.5.self_attn.q_proj.weight_global_scale": ("F32", [1], shared),
+        "language_model.model.layers.5.self_attn.k_proj.weight_packed": ("U8", [64, 32], b"\x22" * (64 * 32)),
+        "language_model.model.layers.5.self_attn.k_proj.weight_scale": ("F8_E4M3", [64, 4], b"\x38" * (64 * 4)),
+        "language_model.model.layers.5.self_attn.k_proj.weight_global_scale": ("F32", [1], shared),
+    }
+    _write_synthetic_safetensors(nv_val / "model.safetensors", nv_specs)
+    nv_res = validate_artifact(nv_val, expected_format="nvfp4_ct", profile="generic")
+    assert nv_res["status"] == "structural_preflight_passed"
+    assert nv_res["packed_linear_weights"] == 2
+
+
+
 
 
 

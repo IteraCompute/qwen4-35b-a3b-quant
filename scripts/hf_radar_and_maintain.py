@@ -395,6 +395,8 @@ def scaffold_colab(
     model_type = cfg.get("model_type") or "transformers"
     pipeline_tag = info.pipeline_tag or "text-generation"
     license_id = (info.card_data.license if info.card_data and info.card_data.license else "apache-2.0")
+    st_gib = sum((s.size or 0) for s in (info.siblings or []) if s.rfilename.endswith(".safetensors")) / (1024**3)
+    snapshot_min_free_gib = round(max(65.0, st_gib * 1.65), 1)
 
     templates_dir = repo_root / "templates"
     templates_dir.mkdir(parents=True, exist_ok=True)
@@ -535,7 +537,7 @@ def scaffold_colab(
                     f"NVFP4_DIR = Path('/content/exports/{slug}_nvfp4')\n",
                     "\n",
                     "free_gib = shutil.disk_usage('/content').free / (1024**3)\n",
-                    "if free_gib >= 65.0:\n",
+                    f"if free_gib >= {snapshot_min_free_gib}:\n",
                     "    if not (SOURCE_DIR / 'config.json').is_file():\n",
                     "        tmp_cache = Path('/content/_hf_dl_cache')\n",
                     "        snapshot_download(repo_id=SOURCE_REPO, revision=SOURCE_REV, local_dir=str(SOURCE_DIR), cache_dir=str(tmp_cache))\n",
