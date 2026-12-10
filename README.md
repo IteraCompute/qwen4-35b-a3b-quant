@@ -96,6 +96,17 @@ Trained in-house by IteraCompute via two-stage `LoRA SFT + Monolithic ORPO` ([`g
 | **[`IteraCompute/prelude-base-NVFP4`](https://huggingface.co/IteraCompute/prelude-base-NVFP4)** | [`openeurollm/prelude-base`](https://huggingface.co/openeurollm/prelude-base) (`16.94 GiB`) | **7.64 GiB** | **4.00 GiB** *(Embed + Head)* | **-54.9%** | **20.448 dB** | **1× 12 GB+ NVIDIA Blackwell** |
 | **[`IteraCompute/prelude-base-MXFP4`](https://huggingface.co/IteraCompute/prelude-base-MXFP4)** | [`openeurollm/prelude-base`](https://huggingface.co/openeurollm/prelude-base) (`16.94 GiB`) | **7.44 GiB** | **4.00 GiB** *(Embed + Head)* | **-56.1%** | **19.007 dB** | **1× 10–12 GB+ (Blackwell / Marlin / ROCm)** |
 
+### 8. `Nanbeige/Nanbeige4.3-3B`, `black-forest-labs/flung-8b`, & `allenai/Molmo3-8B` (CUDA-Accelerated Wave 3)
+
+| Model / Release | Upstream Base | Safetensors Size | Protected Native Precision | VRAM vs Base | Mean Linear SQNR | Practical Single-GPU Tier |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| **[`IteraCompute/Nanbeige4.3-3B-NVFP4`](https://huggingface.co/IteraCompute/Nanbeige4.3-3B-NVFP4)** | [`Nanbeige/Nanbeige4.3-3B`](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) (`7.77 GiB`) | **3.55 GiB** | **1.90 GiB** *(Embed + Head)* | **-54.3%** | **20.446 dB** | **1× 6–8 GB+ NVIDIA Blackwell** |
+| **[`IteraCompute/Nanbeige4.3-3B-MXFP4`](https://huggingface.co/IteraCompute/Nanbeige4.3-3B-MXFP4)** | [`Nanbeige/Nanbeige4.3-3B`](https://huggingface.co/Nanbeige/Nanbeige4.3-3B) (`7.77 GiB`) | **3.46 GiB** | **1.90 GiB** *(Embed + Head)* | **-55.5%** | **18.986 dB** | **1× 4–8 GB+ (Blackwell / Marlin / ROCm)** |
+| **[`IteraCompute/flung-8b-NVFP4`](https://huggingface.co/IteraCompute/flung-8b-NVFP4)** | [`black-forest-labs/flung-8b`](https://huggingface.co/black-forest-labs/flung-8b) (`16.82 GiB`, `CC-BY-NC-4.0`) | **6.28 GiB** | **2.15 GiB** *(Flow + Time + Head)* | **-62.7%** | **20.502 dB** | **1× 8–12 GB+ NVIDIA Blackwell** |
+| **[`IteraCompute/flung-8b-MXFP4`](https://huggingface.co/IteraCompute/flung-8b-MXFP4)** | [`black-forest-labs/flung-8b`](https://huggingface.co/black-forest-labs/flung-8b) (`16.82 GiB`, `CC-BY-NC-4.0`) | **6.05 GiB** | **2.15 GiB** *(Flow + Time + Head)* | **-64.0%** | **18.831 dB** | **1× 8–12 GB+ (Blackwell / Marlin / ROCm)** |
+| **[`IteraCompute/Molmo3-8B-NVFP4`](https://huggingface.co/IteraCompute/Molmo3-8B-NVFP4)** | [`allenai/Molmo3-8B`](https://huggingface.co/allenai/Molmo3-8B) (`32.39 GiB`) | **10.16 GiB** | **6.52 GiB** *(ViT + Connector + Grounding)* | **-68.7%** | **20.466 dB** | **1× 16 GB+ NVIDIA Blackwell** |
+| **[`IteraCompute/Molmo3-8B-MXFP4`](https://huggingface.co/IteraCompute/Molmo3-8B-MXFP4)** | [`allenai/Molmo3-8B`](https://huggingface.co/allenai/Molmo3-8B) (`32.39 GiB`) | **9.95 GiB** | **6.52 GiB** *(ViT + Connector + Grounding)* | **-69.3%** | **18.920 dB** | **1× 12–16 GB+ (Blackwell / Marlin / ROCm)** |
+
 ---
 
 ## Which Format Should You Pick?
