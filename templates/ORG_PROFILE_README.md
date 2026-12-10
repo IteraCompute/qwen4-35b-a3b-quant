@@ -17,7 +17,7 @@ pinned: false
 
 # IteraCompute
 
-**Open-Weight AI Inference Infrastructure · First-Party Adaptive Post-Training (`IteraCoder`) · Verified `NVFP4` & `OCP MXFP4` Quantizations · `IteraBot` Desktop AI Assistant**
+**Open-weight AI inference API, first-party adaptive post-training (IteraCoder), verified NVFP4 & OCP MXFP4 quantizations, and IteraBot Desktop AI Assistant.**
 
 [![Model API Catalog](https://img.shields.io/badge/API_Catalog-iteracompute.com-087DFF?style=for-the-badge)](https://iteracompute.com/models/)
 [![IteraCoder Family](https://img.shields.io/badge/IteraCoder_Family-10_Repos-6366F1?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)
