@@ -51,9 +51,18 @@ PROTECTED_MODULE_PATTERNS: tuple[re.Pattern[str], ...] = (
     re.compile(r"(^|\.)lm_head$"),
     re.compile(r"(^|\.)embed_tokens$"),
     re.compile(r"(^|\.)embed_tokens_per_layer$"),
+    re.compile(r"(^|\.)embed_table$"),
+    re.compile(r"(^|\.)wte$"),
+    re.compile(r"(^|\.)output_head(\.|$)"),
+    re.compile(r"(^|\.)flow_velocity_head(\.|$)"),
+    re.compile(r"(^|\.)(ref_)?time_embed(\.|$)"),
+    re.compile(r"(^|\.)self_cond_proj(\.|$)"),
     re.compile(r"(^|\.)visual(\.|$)"),
     re.compile(r"(^|\.)vision_model(\.|$)"),
     re.compile(r"(^|\.)vision_tower(\.|$)"),
+    re.compile(r"(^|\.)vit(\.|$)"),
+    re.compile(r"(^|\.)connector(\.|$)"),
+    re.compile(r"(^|\.)(subpatch_|build_location_embeddings|build_subpatch_embeddings|loc_q|mask_affinity|mask_q|patch_k|patch_q)"),
     re.compile(r"(^|\.)sam_model(\.|$)"),
     re.compile(r"(^|\.)projector(\.|$)"),
     re.compile(r"(^|\.)audio_tower(\.|$)"),
@@ -404,6 +413,21 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
             raise FileNotFoundError("Provide --source-dir with config.json or pass --streaming-hf")
 
     group_size = NVFP4_GROUP_SIZE if args.format == "nvfp4" else MXFP4_GROUP_SIZE
+    quant_device = torch.device("cpu")
+    if torch.cuda.is_available():
+        try:
+            _probe = torch.zeros((32, 32), device="cuda", dtype=torch.float32)
+            if args.format == "nvfp4":
+                _ = _probe.to(torch.float8_e4m3fn)
+            quant_device = torch.device("cuda")
+            print(
+                f"[{args.format}] CUDA GPU quantization acceleration enabled ({torch.cuda.get_device_name(0)})",
+                flush=True,
+            )
+            del _probe
+        except Exception:
+            quant_device = torch.device("cpu")
+
     shard_source = _UniversalShardSource(
         source_dir=source_dir,
         streaming_hf=bool(args.streaming_hf),
@@ -524,7 +548,7 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
                         if all_eligible:
                             if args.format == "nvfp4":
                                 max_amax = max(
-                                    float(t.to(torch.float32).abs().max().item())
+                                    float(t.to(device=quant_device, dtype=torch.float32).abs().max().item())
                                     for t in sib_tensors.values()
                                 )
                                 shared_gscale = (
@@ -536,11 +560,11 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
                                 for sk, t in sib_tensors.items():
                                     base = sk[: -len(".weight")]
                                     wp, ws, wgs, sqnr = quantize_matrix_nvfp4(
-                                        t, global_scale_val=shared_gscale
+                                        t.to(quant_device), global_scale_val=shared_gscale
                                     )
-                                    batch_out[f"{base}.weight_packed"] = wp
-                                    batch_out[f"{base}.weight_scale"] = ws
-                                    batch_out[f"{base}.weight_global_scale"] = wgs
+                                    batch_out[f"{base}.weight_packed"] = wp.cpu()
+                                    batch_out[f"{base}.weight_scale"] = ws.cpu()
+                                    batch_out[f"{base}.weight_global_scale"] = wgs.cpu()
                                     sqnr_values.append(sqnr)
                                     quantized_count += 1
                                 emit_tensors(batch_out, is_quantized=True)
@@ -548,9 +572,9 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
                                 batch_out = {}
                                 for sk, t in sib_tensors.items():
                                     base = sk[: -len(".weight")]
-                                    wp, ws, sqnr = quantize_matrix_mxfp4(t)
-                                    batch_out[f"{base}.weight_packed"] = wp
-                                    batch_out[f"{base}.weight_scale"] = ws
+                                    wp, ws, sqnr = quantize_matrix_mxfp4(t.to(quant_device))
+                                    batch_out[f"{base}.weight_packed"] = wp.cpu()
+                                    batch_out[f"{base}.weight_scale"] = ws.cpu()
                                     sqnr_values.append(sqnr)
                                     quantized_count += 1
                                 emit_tensors(batch_out, is_quantized=True)
@@ -574,21 +598,21 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
                     ):
                         base = key[: -len(".weight")]
                         if args.format == "nvfp4":
-                            wp, ws, wgs, sqnr = quantize_matrix_nvfp4(tensor)
+                            wp, ws, wgs, sqnr = quantize_matrix_nvfp4(tensor.to(quant_device))
                             emit_tensors(
                                 {
-                                    f"{base}.weight_packed": wp,
-                                    f"{base}.weight_scale": ws,
-                                    f"{base}.weight_global_scale": wgs,
+                                    f"{base}.weight_packed": wp.cpu(),
+                                    f"{base}.weight_scale": ws.cpu(),
+                                    f"{base}.weight_global_scale": wgs.cpu(),
                                 },
                                 is_quantized=True,
                             )
                         else:
-                            wp, ws, sqnr = quantize_matrix_mxfp4(tensor)
+                            wp, ws, sqnr = quantize_matrix_mxfp4(tensor.to(quant_device))
                             emit_tensors(
                                 {
-                                    f"{base}.weight_packed": wp,
-                                    f"{base}.weight_scale": ws,
+                                    f"{base}.weight_packed": wp.cpu(),
+                                    f"{base}.weight_scale": ws.cpu(),
                                 },
                                 is_quantized=True,
                             )
@@ -604,6 +628,8 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
             finally:
                 handles.clear()
                 gc.collect()
+                if quant_device.type == "cuda":
+                    torch.cuda.empty_cache()
 
             future_shards = {
                 src_weight_map[k]

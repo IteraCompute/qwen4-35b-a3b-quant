@@ -134,8 +134,8 @@ def quantize_matrix_mxfp4(weight):
     safe_ratio = torch.where(nonzero, block_amax / FP4_E2M1_MAX, torch.ones_like(block_amax))
     base_exp = torch.floor(torch.log2(safe_ratio)).to(torch.int32)
 
-    best_err = torch.full((out_features, num_groups), float("inf"), dtype=torch.float32)
-    best_exp = torch.full((out_features, num_groups), E8M0_BIAS, dtype=torch.int32)
+    best_err = torch.full((out_features, num_groups), float("inf"), dtype=torch.float32, device=w.device)
+    best_exp = torch.full((out_features, num_groups), E8M0_BIAS, dtype=torch.int32, device=w.device)
     best_q = torch.zeros_like(w_groups)
 
     for delta in (-1, 0, 1):
