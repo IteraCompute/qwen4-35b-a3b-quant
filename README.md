@@ -13,10 +13,10 @@
 # Open-Weight Quantization Toolkit — NVFP4 & OCP MXFP4
 
 **Reproducible streaming `compressed-tensors` `NVFP4` & `OCP MXFP4` quantization, structural preflight validation, Hugging Face blue-ocean radar, and 1-click Colab notebooks by [IteraCompute](https://iteracompute.com/).**  
-**Powering `27` public verified checkpoints across `11` model families: Qwen4-35B-A3B · MiniCPM5-15B-A2.5B · Lumine2 · CellGemma-E4B · Unlimited-SVG · IteraCoder (0.8B/2B/4B) · PaddleOCR-VL-1.8 · prelude-base · Nanbeige4.3-3B · flung-8b · Molmo3-8B**
+**Powering `29` public verified checkpoints across `12` model families: Qwen4-35B-A3B · SOV-Omni-1-Mini · MiniCPM5-15B-A2.5B · Lumine2 · CellGemma-E4B · Unlimited-SVG · IteraCoder (0.8B/2B/4B) · PaddleOCR-VL-1.8 · prelude-base · Nanbeige4.3-3B · flung-8b · Molmo3-8B**
 
 [![CI](https://github.com/IteraCompute/qwen4-35b-a3b-quant/actions/workflows/ci.yml/badge.svg)](https://github.com/IteraCompute/qwen4-35b-a3b-quant/actions/workflows/ci.yml)
-[![HF Collection](https://img.shields.io/badge/HF_Collection-27_FP4_Checkpoints-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-29_FP4_Checkpoints-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![IteraCoder Family](https://img.shields.io/badge/IteraCoder_Family-0.8B_%2F_2B_%2F_4B-6366F1?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)
 [![Formats](https://img.shields.io/badge/Formats-NVFP4_%2B_OCP_MXFP4-087DFF?style=flat-square)](#which-format-should-you-pick)
 [![License](https://img.shields.io/badge/Toolkit_License-Apache_2.0-090D16?style=flat-square)](LICENSE)
@@ -29,8 +29,8 @@
 
 ## Highlights
 
-- **27 Verified Public Checkpoints Across 11 Architectures:** Covers Sparse MoE (`Qwen4-35B-A3B`, `MiniCPM5-15B-A2.5B`, `Unlimited-SVG`), Multimodal VLM & Grounding (`Lumine2`, `Molmo3-8B`, `PaddleOCR-VL-1.8`), First-Party Adaptive Coding Agents (`IteraCoder-Adaptive` `0.8B / 2B / 4B`), Single-Cell Perturbation Bio-LLM (`cellgemma-e4b`), Multilingual Base (`prelude-base`), Compact Reasoning (`Nanbeige4.3-3B`), and Flow-Matching (`flung-8b`).
-- **100% Native BF16 Protection on Sensitive Subsystems:** Automatically protects embeddings, `lm_head`, LayerNorms/RMSNorms, attention & Gated-DeltaNet recurrent state gates, MoE routers & shared experts, Vision Encoders / `DeepEncoder` / `mlp_AR` / ViT connectors, `mtp.*` speculative decoding heads, and flow-matching time/velocity heads.
+- **29 Verified Public Checkpoints Across 12 Architectures:** Covers Sparse MoE (`Qwen4-35B-A3B`, `MiniCPM5-15B-A2.5B`, `Unlimited-SVG`), Audio-Native Voice Agents (`SOV-Omni-1-Mini`), Multimodal VLM & Grounding (`Lumine2`, `Molmo3-8B`, `PaddleOCR-VL-1.8`), First-Party Adaptive Coding Agents (`IteraCoder-Adaptive` `0.8B / 2B / 4B`), Single-Cell Perturbation Bio-LLM (`cellgemma-e4b`), Multilingual Base (`prelude-base`), Compact Reasoning (`Nanbeige4.3-3B`), and Flow-Matching (`flung-8b`).
+- **100% Native BF16 Protection on Sensitive Subsystems:** Automatically protects embeddings, `lm_head`, LayerNorms/RMSNorms, attention & Gated-DeltaNet recurrent state gates, MoE routers & shared experts, Whisper `audio_tower` & SwiGLU audio projectors, Vision Encoders / `DeepEncoder` / `mlp_AR` / ViT connectors, `mtp.*` speculative decoding heads, and flow-matching time/velocity heads.
 - **vLLM Fused-Scale Alignment & Verifiable Provenance:** Shares exact FP32 `weight_global_scale` across co-fused projections (`gate_proj`/`up_proj`, `q_proj`/`k_proj`/`v_proj`, `in_proj_qkv`/`in_proj_z`), records per-layer reconstruction **SQNR (dB)** in `quantization-run.json`, and verifies every shard with `scripts/validate_artifact.py` + `SHA256SUMS`.
 - **CUDA-Accelerated & Low-RAM Streaming CPU Paths:** Quantizes 56.8B-parameter MoE checkpoints in **~3.5 GB host RAM** (no GPU required) or accelerates dense/VLM waves on a single Colab GPU.
 
@@ -127,6 +127,16 @@ Trained in-house by IteraCompute via two-stage `LoRA SFT + Monolithic ORPO` ([`g
 | **[`IteraCompute/Molmo3-8B-NVFP4`](https://huggingface.co/IteraCompute/Molmo3-8B-NVFP4)** | [`allenai/Molmo3-8B`](https://huggingface.co/allenai/Molmo3-8B) (`32.39 GiB`) | **10.16 GiB** | **6.52 GiB** *(ViT + Connector + Grounding)* | **-68.7%** | **20.466 dB** | **1× 16 GB+ NVIDIA Blackwell** |
 | **[`IteraCompute/Molmo3-8B-MXFP4`](https://huggingface.co/IteraCompute/Molmo3-8B-MXFP4)** | [`allenai/Molmo3-8B`](https://huggingface.co/allenai/Molmo3-8B) (`32.39 GiB`) | **9.95 GiB** | **6.52 GiB** *(ViT + Connector + Grounding)* | **-69.3%** | **18.920 dB** | **1× 12–16 GB+ (Blackwell / Marlin / ROCm)** |
 
+### 9. `salesforce-sovereign-intelligence/SOV-Omni-1-Mini` (31.4B Audio-Native Voice Agent: Whisper `large-v3-turbo` + Gemma 4 31B, Apache 2.0)
+
+Built from pinned commit `7afe5258479f60e3a1f00d44070fd8ced82f3bb4` of [`salesforce-sovereign-intelligence/SOV-Omni-1-Mini`](https://huggingface.co/salesforce-sovereign-intelligence/SOV-Omni-1-Mini) (`UltravoxModel`), compressing all 410 Gemma 4 31B backbone linear matrices (with `attention_k_eq_v=true` fused global scale alignment) while preserving **100% native BF16** across all 32 Whisper `large-v3-turbo` encoder layers (`audio_tower.*`), the 8× stacking SwiGLU audio projector (`multi_modal_projector.*`), tied 262K embeddings, companion `router/head.safetensors`, and `cookbook/*`:
+
+| Model / Release | Safetensors Size | Quantized Linear | Protected BF16 (Audio + Projector + Embed) | VRAM vs BF16 | Mean Linear SQNR | Practical Single-GPU Tier |
+| --- | ---: | ---: | ---: | ---: | ---: | --- |
+| `salesforce-sovereign-intelligence/SOV-Omni-1-Mini` *(BF16)* | 58.46 GiB (`62.78 GB`) | — | 58.46 GiB | Baseline | Reference | 1× 80 GB H100 / H200 |
+| **[`IteraCompute/SOV-Omni-1-Mini-NVFP4`](https://huggingface.co/IteraCompute/SOV-Omni-1-Mini-NVFP4)** | **19.26 GiB** (`20.68 GB`) | **15.34 GiB** | **3.91 GiB** | **-67.1%** | **20.472 dB** | **1× 24–32 GB NVIDIA Blackwell (RTX 5090 / PRO 6000)** |
+| **[`IteraCompute/SOV-Omni-1-Mini-MXFP4`](https://huggingface.co/IteraCompute/SOV-Omni-1-Mini-MXFP4)** | **18.40 GiB** (`19.76 GB`) | **14.49 GiB** | **3.91 GiB** | **-68.5%** | **18.938 dB** | **1× 24–32 GB (Blackwell / Marlin / ROCm)** |
+
 ---
 
 ## Which Format Should You Pick?
@@ -178,11 +188,12 @@ notebooks/
   06_colab_sico_gui_4b_nvfp4_mxfp4.ipynb    # 1-click Colab scaffold for GUI-agent VLM quantization
   07_colab_minicpm5_15b_a2_5b_nvfp4_mxfp4.ipynb # 1-click Colab notebook for openbmb/MiniCPM5-15B-A2.5B
   08_colab_unlimited_svg_nvfp4_mxfp4.ipynb  # 1-click Colab notebook for baidu/Unlimited-SVG
+  09_colab_sov_omni_1_mini_nvfp4_mxfp4.ipynb # 1-click Colab notebook for Salesforce SOV-Omni-1-Mini
 templates/
   MODEL_CARD_{NVFP4,MXFP4}.md               # Qwen4-35B-A3B HF Model Cards
   MODEL_CARD_<MODEL>_{NVFP4,MXFP4}.md       # Model Card templates for Lumine2, CellGemma, MiniCPM5,
-                                            # Unlimited-SVG, PaddleOCR-VL-1.8, prelude-base, Nanbeige4.3-3B,
-                                            # flung-8b, Molmo3-8B, and SICO-GUI-4B
+                                            # Unlimited-SVG, SOV-Omni-1-Mini, PaddleOCR-VL-1.8, prelude-base,
+                                            # Nanbeige4.3-3B, flung-8b, Molmo3-8B, and SICO-GUI-4B
   ORG_PROFILE_README.md                     # IteraCompute Hugging Face Organization Profile Card
 docs/
   RELEASE.md                                # End-to-end runbook & release checklist
@@ -233,7 +244,7 @@ pytest -q
 
 ## 中文说明
 
-本项目是 [IteraCompute](https://iteracompute.com/) 开源的 **多模型 `NVFP4` & `OCP MXFP4`（`compressed-tensors`）混合精度流式量化与验证工具仓**，已在 Hugging Face 公开发布 **`27` 套**通过全量结构预检与 `SHA256SUMS` 核验的量化权重（官方合集：[NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)）：
+本项目是 [IteraCompute](https://iteracompute.com/) 开源的 **多模型 `NVFP4` & `OCP MXFP4`（`compressed-tensors`）混合精度流式量化与验证工具仓**，已在 Hugging Face 公开发布 **`29` 套**通过全量结构预检与 `SHA256SUMS` 核验的量化权重（官方合集：[NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)）：
 
 - **[`IteraCompute/Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-MXFP4)**：GPU 常驻权重 **24.58 / 23.64 GiB**（较 BF16 直降 **63.7% / 65.1%**），专家平均 SQNR **`20.479 / 18.897 dB`**，单卡 32 GB RTX 5090 即可部署。
 - **[`IteraCompute/MiniCPM5-15B-A2.5B-NVFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-MXFP4)**：权重从 `27.95 GiB` 直降至 **9.69 / 9.29 GiB**（直降 **65.3% / 66.8%**），12,963 个专家/FFN 矩阵平均 SQNR **`20.447 / 18.985 dB`**，28 层 512K 门控注意力、27 层共享专家与路由器 100% 保留原生 BF16/FP32。
@@ -243,12 +254,13 @@ pytest -q
 - **[`IteraCompute/IteraCoder-Adaptive`](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)**（`4B / 2B / 0.8B` `NVFP4 & MXFP4`）：自研自适应思考代码/工具调用家族，体积降至 **3.91 / 3.80 GiB（4B）**、**2.40 / 2.36 GiB（2B）**、**0.96 / 0.95 GiB（0.8B）**，全部视觉与 MTP 投机解码层 100% 保留原生 BF16。
 - **[`IteraCompute/PaddleOCR-VL-1.8-NVFP4`](https://huggingface.co/IteraCompute/PaddleOCR-VL-1.8-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/PaddleOCR-VL-1.8-MXFP4)** / **[`prelude-base-NVFP4`](https://huggingface.co/IteraCompute/prelude-base-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/prelude-base-MXFP4)**：文档 OCR 多模态模型（**1.44 GiB**，保护视觉与 `mlp_AR`）及 OpenEuroLLM 9B 多语言基座（**7.64 / 7.44 GiB**，节省 **54.9% / 56.1%**）。
 - **[`IteraCompute/Nanbeige4.3-3B`](https://huggingface.co/IteraCompute/Nanbeige4.3-3B-NVFP4)** · **[`flung-8b`](https://huggingface.co/IteraCompute/flung-8b-NVFP4)** · **[`Molmo3-8B`](https://huggingface.co/IteraCompute/Molmo3-8B-NVFP4)**（Wave 3）：轻量推理（**3.55 / 3.46 GiB**）、流匹配模型（**6.28 / 6.05 GiB**，沿用 `CC-BY-NC-4.0`）与多模态空间定位模型（**10.16 / 9.95 GiB**，直降 **68.7% / 69.3%**）。
+- **[`IteraCompute/SOV-Omni-1-Mini-NVFP4`](https://huggingface.co/IteraCompute/SOV-Omni-1-Mini-NVFP4)** & **[`MXFP4`](https://huggingface.co/IteraCompute/SOV-Omni-1-Mini-MXFP4)**（全网首发 `NVFP4` & `MXFP4`）：Salesforce `31.4B` 端到端语音 Agent 模型从 `58.46 GiB`（原需 80 GB H100/H200）直降至 **19.26 / 18.40 GiB**（节省 **67.1% / 68.5%**），平均 SQNR **`20.472 / 18.938 dB`**，32 层 Whisper `large-v3-turbo` 音频编码器、SwiGLU 投影层与 262K 共享词表 100% 保留原生 BF16，单张 24–32 GB 显卡即可部署。
 
 ---
 
 ## License
 
-Toolkit code is released under [Apache 2.0](LICENSE). Upstream model weights, tokenizers, and companion submodels retain their respective original licenses (`Apache-2.0` for Qwen, LumineResearch, Google CellGemma, OpenBMB MiniCPM5, PaddlePaddle, OpenEuroLLM, Nanbeige, AllenAI Molmo3, and IteraCoder; `MIT` for Baidu Unlimited-SVG; `CC-BY-NC-4.0` non-commercial for Black Forest Labs `flung-8b`).
+Toolkit code is released under [Apache 2.0](LICENSE). Upstream model weights, tokenizers, and companion submodels retain their respective original licenses (`Apache-2.0` for Qwen, Salesforce SOV-Omni-1-Mini, LumineResearch, Google CellGemma, OpenBMB MiniCPM5, PaddlePaddle, OpenEuroLLM, Nanbeige, AllenAI Molmo3, and IteraCoder; `MIT` for Baidu Unlimited-SVG; `CC-BY-NC-4.0` non-commercial for Black Forest Labs `flung-8b`).
 
 ---
 
