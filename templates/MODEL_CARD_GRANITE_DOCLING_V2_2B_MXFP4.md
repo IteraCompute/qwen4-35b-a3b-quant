@@ -56,7 +56,8 @@ tags:
 [![Mean SQNR](https://img.shields.io/badge/Mean_SQNR-{{MEAN_SQNR_DB}}_dB-0055FF?style=flat-square)](#quantization-fidelity--architecture-map)
 [![Format](https://img.shields.io/badge/Format-OCP_MXFP4_compressed--tensors-090D16?style=flat-square)](#quantization-fidelity--architecture-map)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](https://huggingface.co/ibm-granite/granite-docling-v2-2b)
-[![Sibling](https://img.shields.io/badge/NVFP4_Twin-granite--docling--v2--2b--NVFP4-6366F1?style=flat-square)](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4)
+[![Sibling](https://img.shields.io/badge/NVFP4_Twin-3.38_GiB_|_20.47_dB-6366F1?style=flat-square)](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-31_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square&logo=github)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
 
 [Download & Verify](#download--verify) · [Serve with vLLM & Transformers](#serve-with-vllm--transformers) · [VRAM Comparison](#memory--deployment-comparison) · [MXFP4 vs NVFP4](#choosing-between-mxfp4-and-nvfp4) · [Architecture Map](#quantization-fidelity--architecture-map) · [中文说明](#中文说明)
@@ -79,7 +80,7 @@ tags:
 | Checkpoint | Safetensors Size | VRAM vs BF16 | Mean FFN SQNR | Supported GPU Ecosystems |
 | --- | ---: | ---: | ---: | --- |
 | [`ibm-granite/granite-docling-v2-2b`](https://huggingface.co/ibm-granite/granite-docling-v2-2b) *(BF16)* | {{SOURCE_GIB}} GiB (`{{SOURCE_GB}} GB`) | Baseline | Reference | 8–16 GB+ *(tight at high batch concurrency)* |
-| [`IteraCompute/granite-docling-v2-2b-NVFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4) *(sister build)* | ~3.45 GiB *(see repo)* | ~-31% | ~20.5 dB *(see repo)* | NVIDIA Blackwell (`group_size=16` highest SQNR) |
+| [**`IteraCompute/granite-docling-v2-2b-NVFP4`**](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4) *(sister build)* | **3.38 GiB** (`3.63 GB`) | **-32.4%** | **20.466 dB** | NVIDIA Blackwell (`group_size=16` highest SQNR) |
 | [**`IteraCompute/granite-docling-v2-2b-MXFP4`**](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4) *(this repo)* | **{{TOTAL_GIB}} GiB** (`{{TOTAL_GB}} GB`) | **-{{VRAM_SAVINGS_PCT}}%** | **{{MEAN_SQNR_DB}} dB** | **Blackwell · RTX 30/40 & Hopper Marlin W4A16 · AMD ROCm** |
 
 *Exact safetensors breakdown of this checkpoint: quantized MXFP4 FFN + E8M0 scale tensors = `{{QUANT_SHARDS_GIB}} GiB`, native BF16 protected tensors (`vision_model`, `deepstack_mergers`, `self_attn`, `mtp.layers.*`, `embed_tokens`, `lm_head`, norms) = `{{PROTECTED_BF16_GIB}} GiB` across `{{OUTPUT_SHARDS}}` shard(s) (`{{TOTAL_OUTPUT_TENSORS}}` tensors).*
@@ -143,7 +144,7 @@ vllm serve ./granite-docling-v2-2b-MXFP4 \
 **`IteraCompute/granite-docling-v2-2b-MXFP4`** 是 [IteraCompute](https://iteracompute.com/) 基于 IBM 开源文档解析多模态旗舰模型 [`ibm-granite/granite-docling-v2-2b`](https://huggingface.co/ibm-granite/granite-docling-v2-2b)（Apache 2.0，commit `{{SOURCE_REVISION_SHORT}}`，支持 12 种语言文档版面分析、表格 OTSL、LaTeX 公式与 512×512 坐标输出）构建的全网首批 **开放标准 `OCP MXFP4`（`compressed-tensors`）混合精度量化版本**：
 
 - **跨代显卡通吃 + 显存直降 {{VRAM_SAVINGS_PCT}}%**：权重从 **{{SOURCE_GIB}} GiB** 压缩至 **{{TOTAL_GIB}} GiB**，**4–8 GB+ 消费级显卡（RTX 3060 / 4090 / 5070 / 5090）**、**A100 / H100（Marlin W4A16）** 以及 **AMD ROCm** 均可直接流畅部署。
-- **逐块 E8M0 MSE 搜索 + 视觉/注意力/MTP 100% 原始精度保护**：**{{QUANTIZED_MATRICES}}** 个文本 FFN 矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，同时完整保留 **27 层视觉编码器与 DeepStack 融合器（`model.vision_model.*`）**、**24 层文本自注意力**、**全部 3 层 MTP 投机解码头** 与 **133.8K 词表 / `lm_head`** 原生 BF16 精度。Blackwell 专属更高信噪比版本见 [`IteraCompute/granite-docling-v2-2b-NVFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4)。
+- **逐块 E8M0 MSE 搜索 + 视觉/注意力/MTP 100% 原始精度保护**：**{{QUANTIZED_MATRICES}}** 个文本 FFN 矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，同时完整保留 **27 层视觉编码器与 DeepStack 融合器（`model.vision_model.*`）**、**24 层文本自注意力**、**全部 3 层 MTP 投机解码头** 与 **133.8K 词表 / `lm_head`** 原生 BF16 精度。Blackwell 专属更高信噪比版本见 [`IteraCompute/granite-docling-v2-2b-NVFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4)（**3.38 GiB**，`20.466 dB` SQNR）。
 
 ---
 

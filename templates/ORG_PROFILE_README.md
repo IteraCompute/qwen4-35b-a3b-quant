@@ -21,7 +21,7 @@ pinned: false
 
 [![Model API Catalog](https://img.shields.io/badge/API_Catalog-iteracompute.com-087DFF?style=for-the-badge)](https://iteracompute.com/models/)
 [![IteraCoder Family](https://img.shields.io/badge/IteraCoder_Family-10_Repos-6366F1?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)
-[![NVFP4 & MXFP4](https://img.shields.io/badge/FP4_Quantizations-29_Models-F59E0B?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+[![NVFP4 & MXFP4](https://img.shields.io/badge/FP4_Quantizations-31_Models-F59E0B?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![GitHub Org](https://img.shields.io/badge/GitHub-IteraCompute-090D16?style=for-the-badge&logo=github)](https://github.com/IteraCompute)
 [![IteraBot Desktop](https://img.shields.io/badge/IteraBot-Desktop_AI_Assistant-10B981?style=for-the-badge)](https://apps.microsoft.com/detail/9MT45W3LQC6N)
 
@@ -73,6 +73,7 @@ All checkpoints preserve **100% native BF16** on sensitive modules (attention / 
 | [`allenai/Molmo3-8B`](https://huggingface.co/allenai/Molmo3-8B) | [**`Molmo3-8B-NVFP4`**](https://huggingface.co/IteraCompute/Molmo3-8B-NVFP4) (`10.16 GiB`, `-68.7%`, `20.466 dB`) | [**`Molmo3-8B-MXFP4`**](https://huggingface.co/IteraCompute/Molmo3-8B-MXFP4) (`9.95 GiB`, `-69.3%`, `18.920 dB`) | Native `model.vit.*`, `connector.*` & Grounding Heads · **1× 12–16 GB+** |
 | [`LumineResearch/Lumine2`](https://huggingface.co/LumineResearch/Lumine2) | [**`Lumine2-NVFP4`**](https://huggingface.co/IteraCompute/Lumine2-NVFP4) (`8.73 GiB`, `-51.5%`, `20.469 dB`) | [**`Lumine2-MXFP4`**](https://huggingface.co/IteraCompute/Lumine2-MXFP4) (`8.53 GiB`, `-52.6%`, `18.936 dB`) | BF16 27-Block Vision, DeltaNet SASH Gates & MTP · **12–16 GB / 24–32 GB Co-Gaming** |
 | [`baidu/Unlimited-SVG`](https://huggingface.co/baidu/Unlimited-SVG) *(MIT)* | [**`Unlimited-SVG-NVFP4`**](https://huggingface.co/IteraCompute/Unlimited-SVG-NVFP4) (`2.94 GiB`, `-52.7%`, `20.441 dB`) | [**`Unlimited-SVG-MXFP4`**](https://huggingface.co/IteraCompute/Unlimited-SVG-MXFP4) (`2.87 GiB`, `-53.9%`, `18.981 dB`) | BF16 DeepEncoder (CLIP-L + SAM-ViT-B), Self-Attn & Routers · **1× 4–8 GB+** |
+| [`ibm-granite/granite-docling-v2-2b`](https://huggingface.co/ibm-granite/granite-docling-v2-2b) | [**`granite-docling-v2-2b-NVFP4`**](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4) (`3.38 GiB`, `-32.4%`, `20.466 dB`) | [**`granite-docling-v2-2b-MXFP4`**](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4) (`3.35 GiB`, `-33.1%`, `19.029 dB`) | BF16 27L Vision, DeepStack, 24L Attn & 3-Head MTP · **1× 4–8 GB+** |
 | [`PaddlePaddle/PaddleOCR-VL-1.8`](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.8) | [**`PaddleOCR-VL-1.8-NVFP4`**](https://huggingface.co/IteraCompute/PaddleOCR-VL-1.8-NVFP4) (`1.44 GiB`, `-19.1%`, `20.472 dB`) | [**`PaddleOCR-VL-1.8-MXFP4`**](https://huggingface.co/IteraCompute/PaddleOCR-VL-1.8-MXFP4) (`1.44 GiB`, `-19.5%`, `18.927 dB`) | BF16 `visual.vision_model.*` & `mlp_AR` Projector · **1× 4–6 GB+ Edge OCR** |
 
 ### Science, Multilingual & Flow-Matching Models
@@ -83,7 +84,7 @@ All checkpoints preserve **100% native BF16** on sensitive modules (attention / 
 | [`openeurollm/prelude-base`](https://huggingface.co/openeurollm/prelude-base) | [**`prelude-base-NVFP4`**](https://huggingface.co/IteraCompute/prelude-base-NVFP4) (`7.64 GiB`, `-54.9%`, `20.448 dB`) | [**`prelude-base-MXFP4`**](https://huggingface.co/IteraCompute/prelude-base-MXFP4) (`7.44 GiB`, `-56.1%`, `19.007 dB`) | BF16 Embeddings & `lm_head` (`Qwen3` 9B) · **1× 10–12 GB+** |
 | [`black-forest-labs/flung-8b`](https://huggingface.co/black-forest-labs/flung-8b) *(`CC-BY-NC-4.0`)* | [**`flung-8b-NVFP4`**](https://huggingface.co/IteraCompute/flung-8b-NVFP4) (`6.28 GiB`, `-62.7%`, `20.502 dB`) | [**`flung-8b-MXFP4`**](https://huggingface.co/IteraCompute/flung-8b-MXFP4) (`6.05 GiB`, `-64.0%`, `18.831 dB`) | BF16 Flow/Time/Self-Cond Heads (`CC-BY-NC-4.0`) · **1× 8–12 GB+** |
 
-- **Complete 29-Model Collection:** [NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · **Reproducible Scripts & Colab Notebooks:** [`github.com/IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+- **Complete 31-Model Collection:** [NVFP4 & MXFP4 Open-Weight Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · **Reproducible Scripts & Colab Notebooks:** [`github.com/IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
 
 ---
 
@@ -102,7 +103,7 @@ All checkpoints preserve **100% native BF16** on sensitive modules (attention / 
 **IteraCompute**（重庆弈迭算人工智能科技有限公司）致力于构建开放权重 AI 推理基础设施与开源模型生态，提供统一兼容 OpenAI / Anthropic 的模型推理 API、桌面 AI 主助手 **[IteraBot](https://github.com/IteraCompute/IteraBot-Releases)**，以及持续更新的开源后训练与量化资产：
 
 - **自研自适应思考模型家族 [`IteraCoder-Adaptive (0.8B / 2B / 4B)`](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)**：基于 `Qwen/Qwen3.5` 两阶段 `LoRA SFT + ORPO` 训练并逐比特保留全部视觉编码器与 `mtp.*` 投机解码层。旗舰 `4B` 在 36 题评测 Pass@1 提升 **`+11.1 pp`**、`fast` 思考 Token 降低 **`32.6%`**；端侧 `0.8B` 量化后不足 `1 GiB` 且提速 **`1.18×`**。
-- **`29` 套开源 `NVFP4` & `OCP MXFP4` 混合精度量化权重**：覆盖 `Qwen4-35B-A3B`、`SOV-Omni-1-Mini`、`MiniCPM5-15B-A2.5B`、`Molmo3-8B`、`Lumine2`、`cellgemma-e4b`、`Unlimited-SVG`、`PaddleOCR-VL-1.8`、`prelude-base`、`Nanbeige4.3-3B`、`flung-8b` 等前沿架构，全部公开实测逐层 SQNR 与 `SHA256SUMS` 校验清单，配套训练、评测与流式量化脚本均已在 [GitHub](https://github.com/IteraCompute) 开源。
+- **`31` 套开源 `NVFP4` & `OCP MXFP4` 混合精度量化权重**：覆盖 `Qwen4-35B-A3B`、`SOV-Omni-1-Mini`、`MiniCPM5-15B-A2.5B`、`Molmo3-8B`、`Lumine2`、`cellgemma-e4b`、`Unlimited-SVG`、`granite-docling-v2-2b`、`PaddleOCR-VL-1.8`、`prelude-base`、`Nanbeige4.3-3B`、`flung-8b` 等前沿架构，全部公开实测逐层 SQNR 与 `SHA256SUMS` 校验清单，配套训练、评测与流式量化脚本均已在 [GitHub](https://github.com/IteraCompute) 开源。
 
 ---
 

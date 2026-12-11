@@ -53,7 +53,8 @@ tags:
 [![Mean SQNR](https://img.shields.io/badge/Mean_SQNR-{{MEAN_SQNR_DB}}_dB-0055FF?style=flat-square)](#quantization-fidelity--architecture-map)
 [![Format](https://img.shields.io/badge/Format-NVFP4_W4A16_compressed--tensors-090D16?style=flat-square)](#quantization-fidelity--architecture-map)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](https://huggingface.co/ibm-granite/granite-docling-v2-2b)
-[![Sibling](https://img.shields.io/badge/MXFP4_Twin-granite--docling--v2--2b--MXFP4-6366F1?style=flat-square)](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4)
+[![Sibling](https://img.shields.io/badge/MXFP4_Twin-3.35_GiB_|_19.03_dB-6366F1?style=flat-square)](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-31_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square&logo=github)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
 
 [Download & Verify](#download--verify) · [Serve with vLLM & Transformers](#serve-with-vllm--transformers) · [VRAM Comparison](#memory--deployment-comparison) · [NVFP4 vs MXFP4](#choosing-between-nvfp4-and-mxfp4) · [Architecture Map](#quantization-fidelity--architecture-map) · [中文说明](#中文说明)
@@ -80,7 +81,7 @@ tags:
 | --- | ---: | ---: | ---: | --- |
 | [`ibm-granite/granite-docling-v2-2b`](https://huggingface.co/ibm-granite/granite-docling-v2-2b) *(BF16)* | {{SOURCE_GIB}} GiB (`{{SOURCE_GB}} GB`) | Baseline | Reference | 8–16 GB+ *(tight at high batch concurrency)* |
 | [**`IteraCompute/granite-docling-v2-2b-NVFP4`**](https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4) *(this repo)* | **{{TOTAL_GIB}} GiB** (`{{TOTAL_GB}} GB`) | **-{{VRAM_SAVINGS_PCT}}%** | **{{MEAN_SQNR_DB}} dB** | **6–8 GB+ NVIDIA Blackwell (RTX 5070 / 5080 / 5090)** |
-| [`IteraCompute/granite-docling-v2-2b-MXFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4) *(sister build)* | ~3.3–3.4 GiB *(see repo)* | ~-32% | Measured in repo | **4–8 GB+ (Blackwell / RTX 30–40 & Hopper Marlin / ROCm)** |
+| [**`IteraCompute/granite-docling-v2-2b-MXFP4`**](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4) *(sister build)* | **3.35 GiB** (`3.59 GB`) | **-33.1%** | **19.029 dB** | **4–8 GB+ (Blackwell / RTX 30–40 & Hopper Marlin / ROCm)** |
 
 *Exact safetensors breakdown of this checkpoint: quantized NVFP4 FFN + scale tensors = `{{QUANT_SHARDS_GIB}} GiB`, native BF16 protected tensors (`vision_model`, `deepstack_mergers`, `self_attn`, `mtp.layers.*`, `embed_tokens`, `lm_head`, norms) = `{{PROTECTED_BF16_GIB}} GiB` across `{{OUTPUT_SHARDS}}` shard(s) (`{{TOTAL_OUTPUT_TENSORS}}` tensors).*
 
@@ -144,7 +145,7 @@ vllm serve ./granite-docling-v2-2b-NVFP4 \
 
 - **权重体积从 {{SOURCE_GIB}} GiB 压缩至 {{TOTAL_GIB}} GiB（节省 {{VRAM_SAVINGS_PCT}}%）**：全量 **{{QUANTIZED_MATRICES}}** 个文本主干 FFN 矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，可在 6–8 GB+ NVIDIA Blackwell 单卡上高并发部署 `vllm serve`。
 - **视觉前端 + 注意力 + 3 层 MTP 投机解码头 100% 原生 BF16 保护**：完整保留 **27 层视觉编码器与 DeepStack 融合器（`model.vision_model.*`）**、**24 层文本自注意力（`self_attn.*`）**、**全部 3 层 MTP 投机解码头（`mtp.layers.*`）** 以及 **133.8K 词表与 `lm_head`** 原生精度，不损失小字 OCR、表格坐标或 MTP 3-Token 加速比。
-- **跨代显卡姊妹版**：如使用 RTX 3090 / 4090 / A100 / H100（Marlin W4A16）或 AMD ROCm，推荐选用 [`IteraCompute/granite-docling-v2-2b-MXFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4)。
+- **跨代显卡姊妹版**：如使用 RTX 3090 / 4090 / A100 / H100（Marlin W4A16）或 AMD ROCm，推荐选用 [`IteraCompute/granite-docling-v2-2b-MXFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4)（**3.35 GiB**，节省 **33.1%**，`19.029 dB` SQNR）。
 
 ---
 
