@@ -64,6 +64,7 @@ PROTECTED_TENSOR_PREFIXES = (
     "model.embed_tokens.",
     "model.embed_tokens_per_layer.",
     "model.language_model.embed_tokens.",
+    "model.text_model.embed_tokens.",
     "language_model.model.embed_tokens.",
     "audio_tower.",
     "multi_modal_projector.",

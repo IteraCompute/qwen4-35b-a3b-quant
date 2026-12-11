@@ -744,6 +744,76 @@ def test_universal_protects_ultravox_audio_and_shares_k_eq_v_fused_scales(tmp_pa
     assert nv_res["packed_linear_weights"] == 2
 
 
+def test_universal_protects_granite_docling_vision_mtp_and_attention(tmp_path: Path):
+    torch = pytest.importorskip("torch")
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+    from quantize_universal_ct import should_quantize_weight
+
+    for gs in (16, 32):
+        # Vision encoder (including 4304 non-divisible fc2), deepstack_mergers, MTP, embed_tokens, lm_head, and protected self_attn stay BF16
+        assert not should_quantize_weight("model.vision_model.encoder.layers.0.mlp.fc2.weight", (1152, 4304), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.vision_model.connector.coarse.deepstack_mergers.0.linear_1.weight", (2048, 4608), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("mtp.layers.0.eh_proj.weight", (2048, 4096), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.text_model.embed_tokens.weight", (133800, 2048), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("lm_head.weight", (133800, 2048), "BF16", gs, protect_attention=True)
+        assert not should_quantize_weight("model.text_model.layers.0.self_attn.q_proj.weight", (2048, 2048), "BF16", gs, protect_attention=True)
+        assert should_quantize_weight("model.text_model.layers.0.mlp.gate_proj.weight", (8192, 2048), "BF16", gs, protect_attention=True)
+        assert should_quantize_weight("model.text_model.layers.0.mlp.down_proj.weight", (2048, 8192), "BF16", gs, protect_attention=True)
+
+    src_dir = tmp_path / "docling_src"
+    src_dir.mkdir()
+    (src_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (src_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (src_dir / "config.json").write_text(
+        json.dumps({"model_type": "granite_docling", "architectures": ["GraniteDoclingForConditionalGeneration"]}),
+        encoding="utf-8",
+    )
+
+    torch.manual_seed(17)
+    tensors = {
+        "model.vision_model.encoder.layers.0.mlp.fc2.weight": torch.randn(64, 96, dtype=torch.bfloat16),
+        "model.vision_model.connector.coarse.deepstack_mergers.0.linear_1.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+        "mtp.layers.0.eh_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+        "model.text_model.embed_tokens.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "lm_head.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.text_model.layers.0.self_attn.q_proj.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "model.text_model.layers.0.mlp.gate_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.text_model.layers.0.mlp.up_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.text_model.layers.0.mlp.down_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+    }
+    safetensors_torch.save_file(tensors, str(src_dir / "model.safetensors"))
+
+    out_dir = tmp_path / "docling_mxfp4_out"
+    rev = "1188de9c73d1944d15bbd03ea8691fffe9d1ac09"
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_universal_ct.py"),
+            "--model-id",
+            "ibm-granite/granite-docling-v2-2b",
+            "--revision",
+            rev,
+            "--format",
+            "mxfp4",
+            "--protect-attention",
+            "--source-dir",
+            str(src_dir),
+            "--output-dir",
+            str(out_dir),
+            "--model-card-template",
+            str(REPO_ROOT / "templates" / "MODEL_CARD_GRANITE_DOCLING_V2_2B_MXFP4.md"),
+        ],
+        check=True,
+    )
+    res = validate_artifact(out_dir, expected_format="mxfp4", profile="generic")
+    assert res["status"] == "structural_preflight_passed"
+    assert res["packed_linear_weights"] == 3
+    rendered = (out_dir / "README.md").read_text(encoding="utf-8")
+    assert "{{" not in rendered
+    assert rev in rendered
+
+
+
 
 
 
