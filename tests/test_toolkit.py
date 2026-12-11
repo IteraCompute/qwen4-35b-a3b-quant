@@ -813,6 +813,74 @@ def test_universal_protects_granite_docling_vision_mtp_and_attention(tmp_path: P
     assert rev in rendered
 
 
+def test_universal_protects_cohere_asr_v2_and_skips_fp8_scales(tmp_path: Path):
+    torch = pytest.importorskip("torch")
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+    from quantize_universal_ct import should_quantize_weight
+
+    for gs in (16, 32):
+        assert not should_quantize_weight("transf_decoder._decoder.embedding.token_embedding.weight", (16384, 1024), "BF16", gs)
+        assert not should_quantize_weight("aux_ctc.boundary_head.enc_proj.weight", (256, 1280), "BF16", gs)
+        assert not should_quantize_weight("aux_ctc.heads.8.net.1.weight", (14965, 1280), "BF16", gs)
+        assert not should_quantize_weight("encoder.pre_encode.out.weight", (1280, 4096), "BF16", gs)
+        assert not should_quantize_weight("transf_decoder._decoder.encoder_bridge.weight", (1024, 1280), "BF16", gs)
+        assert should_quantize_weight("encoder.layers.0.feed_forward1.gate_proj.weight", (3840, 1280), "BF16", gs)
+        assert should_quantize_weight("encoder.layers.0.self_attn.linear_q.weight", (1280, 1280), "BF16", gs)
+
+    src_dir = tmp_path / "cohere_src"
+    src_dir.mkdir()
+    (src_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (src_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (src_dir / "config.json").write_text(
+        json.dumps({"model_type": "cohere_asr_v2", "architectures": ["CohereAsrV2ForConditionalGeneration"]}),
+        encoding="utf-8",
+    )
+    # Auxiliary fp8_scales.safetensors must NOT be copied into NVFP4/MXFP4 export root
+    safetensors_torch.save_file({"0.self_attn.o_proj": torch.tensor(1.0)}, str(src_dir / "fp8_scales.safetensors"))
+
+    torch.manual_seed(23)
+    tensors = {
+        "transf_decoder._decoder.embedding.token_embedding.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "aux_ctc.boundary_head.enc_proj.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "encoder.pre_encode.out.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "transf_decoder._decoder.encoder_bridge.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "encoder.layers.0.feed_forward1.gate_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "encoder.layers.0.feed_forward1.up_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "encoder.layers.0.feed_forward1.down_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+    }
+    safetensors_torch.save_file(tensors, str(src_dir / "model.safetensors"))
+
+    out_dir = tmp_path / "cohere_mxfp4_out"
+    rev = "48365bd792a8542f8a833ee468c261106a9dc80d"
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_universal_ct.py"),
+            "--model-id",
+            "CohereLabs/cohere-transcribe-2.0",
+            "--revision",
+            rev,
+            "--format",
+            "mxfp4",
+            "--source-dir",
+            str(src_dir),
+            "--output-dir",
+            str(out_dir),
+            "--model-card-template",
+            str(REPO_ROOT / "templates" / "MODEL_CARD_COHERE_TRANSCRIBE_2_0_MXFP4.md"),
+        ],
+        check=True,
+    )
+    assert not (out_dir / "fp8_scales.safetensors").exists()
+    res = validate_artifact(out_dir, expected_format="mxfp4", profile="generic")
+    assert res["status"] == "structural_preflight_passed"
+    assert res["packed_linear_weights"] == 3
+    rendered = (out_dir / "README.md").read_text(encoding="utf-8")
+    assert "{{" not in rendered
+    assert rev in rendered
+
+
+
 
 
 

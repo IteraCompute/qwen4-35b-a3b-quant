@@ -1,0 +1,140 @@
+---
+license: mit
+base_model: baidu/Unlimited-OCR-2
+base_model_relation: quantized
+library_name: vllm
+pipeline_tag: image-text-to-text
+language:
+  - en
+  - zh
+tags:
+  - unlimited-ocr
+  - deepseek_ocr
+  - ocr
+  - document-parsing
+  - sr-swa
+  - moe
+  - mxfp4
+  - compressed-tensors
+  - quantized
+  - w4a16
+  - marlin
+  - blackwell
+  - rtx-5090
+  - rtx-4090
+  - rocm
+  - vllm
+  - sglang
+  - multimodal
+  - iteracompute
+---
+
+<div align="center">
+
+<p align="center">
+  <a href="https://iteracompute.com">
+    <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/brand/iteracompute-mark-color.svg" alt="IteraCompute" width="48" height="48" />
+  </a>
+</p>
+
+# Unlimited-OCR-2 — MXFP4 Mixed-Precision
+
+**First standard `compressed-tensors` OCP `MXFP4` build of Baidu's unlimited-horizon OCR MoE ([`baidu/Unlimited-OCR-2`](https://huggingface.co/baidu/Unlimited-OCR-2)) by [IteraCompute](https://iteracompute.com/).**  
+**{{VRAM_SAVINGS_PCT}}% lower weight footprint (`{{SOURCE_GIB}} GiB` down to `{{TOTAL_GIB}} GiB`) · `{{MEAN_SQNR_DB}} dB` MSE-searched SQNR · Blackwell, RTX 30/40 & Hopper Marlin, and AMD ROCm**
+
+[![Weights](https://img.shields.io/badge/Weights-{{TOTAL_GIB}}_GiB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/Unlimited-OCR-2-MXFP4)
+[![VRAM Savings](https://img.shields.io/badge/VRAM--{{VRAM_SAVINGS_PCT}}%25_vs_BF16-090D16?style=flat-square)](#memory--deployment-comparison)
+[![Mean SQNR](https://img.shields.io/badge/MoE_SQNR-{{MEAN_SQNR_DB}}_dB-0055FF?style=flat-square)](#quantization-fidelity--architecture-map)
+[![Format](https://img.shields.io/badge/Format-OCP_MXFP4_compressed--tensors-090D16?style=flat-square)](#quantization-fidelity--architecture-map)
+[![License](https://img.shields.io/badge/License-MIT-087DFF?style=flat-square)](https://huggingface.co/baidu/Unlimited-OCR-2)
+[![Sibling](https://img.shields.io/badge/NVFP4_Twin-Unlimited--OCR--2--NVFP4-6366F1?style=flat-square)](https://huggingface.co/IteraCompute/Unlimited-OCR-2-NVFP4)
+[![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square&logo=github)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+
+[Download & Verify](#download--verify) · [Usage](#usage) · [VRAM Comparison](#memory--deployment-comparison) · [MXFP4 vs NVFP4](#choosing-between-mxfp4-and-nvfp4) · [Architecture Map](#quantization-fidelity--architecture-map) · [中文说明](#中文说明)
+
+</div>
+
+---
+
+## Highlights
+
+- **First Standard `compressed-tensors` OCP MXFP4 Build of `Unlimited-OCR-2` (`{{TOTAL_GIB}} GiB` vs `{{SOURCE_GIB}} GiB` BF16):** Compresses Baidu's unlimited-horizon OCR MoE (`~0.5B` active params, `SR-SWA` 128K YARN context) by **{{VRAM_SAVINGS_PCT}}%** — running smoothly on **4 GB / 6 GB / 8 GB+ GPUs (RTX 3060 / 3090 / 4070 / 4090 / 5070 / 5090)**, **Ampere/Hopper servers (A100 / L40S / H100 via vLLM Marlin W4A16)**, and **AMD Instinct ROCm**.
+- **Per-Block E8M0 MSE Scale Search (`{{MEAN_SQNR_DB}} dB` Mean SQNR, Min `{{MIN_SQNR_DB}} dB`):** Every 32-element block across all **{{QUANTIZED_MATRICES}}** quantized FFN / routed-expert matrices evaluates a 3-candidate E8M0 power-of-2 exponent search (`floor(log2(amax/6)) + {-1, 0, +1}`) to minimize squared weight reconstruction error.
+- **100% Native BF16 on DeepEncoder, SR-SWA / DASH Attention, Shared Experts & Routers:** Preserves the entire **DeepEncoder** (`model.vision_model.*`, `model.sam_model.*`, `model.projector.*`), all **12 Self-Attention & DASH Sparse Attention blocks**, all **11 Shared Experts (`mlp.shared_experts.*`)**, all **11 MoE Routers (`mlp.gate`)**, **`embed_tokens`**, **`lm_head`**, and **RMSNorms** byte-for-byte in native BF16 (`{{PROTECTED_BF16_GIB}} GiB`).
+- **100% Open & Verifiable:** Built from pinned commit `{{SOURCE_REVISION}}` of [`baidu/Unlimited-OCR-2`](https://huggingface.co/baidu/Unlimited-OCR-2) (MIT License) with structural preflight validation (`scripts/validate_artifact.py`), full `SHA256SUMS`, `quantization-run.json`, and 1-click Colab notebook at [`IteraCompute/qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant).
+
+---
+
+## Memory & Deployment Comparison
+
+| Checkpoint | Safetensors Size | VRAM vs BF16 | Mean MoE SQNR | Supported GPU Ecosystems |
+| --- | ---: | ---: | ---: | --- |
+| [`baidu/Unlimited-OCR-2`](https://huggingface.co/baidu/Unlimited-OCR-2) *(BF16)* | {{SOURCE_GIB}} GiB (`{{SOURCE_GB}} GB`) | Baseline | Reference | 12–16 GB+ *(with long-horizon KV cache)* |
+| [`IteraCompute/Unlimited-OCR-2-NVFP4`](https://huggingface.co/IteraCompute/Unlimited-OCR-2-NVFP4) *(sister build)* | ~2.95 GiB *(see repo)* | ~-52% | ~20.5 dB *(see repo)* | NVIDIA Blackwell (`group_size=16` highest SQNR) |
+| [**`IteraCompute/Unlimited-OCR-2-MXFP4`**](https://huggingface.co/IteraCompute/Unlimited-OCR-2-MXFP4) *(this repo)* | **{{TOTAL_GIB}} GiB** (`{{TOTAL_GB}} GB`) | **-{{VRAM_SAVINGS_PCT}}%** | **{{MEAN_SQNR_DB}} dB** | **Blackwell · RTX 30/40 & Hopper Marlin W4A16 · AMD ROCm** |
+
+*Exact safetensors breakdown of this checkpoint: quantized MXFP4 MoE/FFN + E8M0 scale tensors = `{{QUANT_SHARDS_GIB}} GiB`, native BF16 protected tensors (`vision_model`, `sam_model`, `projector`, `self_attn` + DASH sparse attention, `shared_experts`, `mlp.gate`, `embed_tokens`, `lm_head`, norms) = `{{PROTECTED_BF16_GIB}} GiB` across `{{OUTPUT_SHARDS}}` shard(s) (`{{TOTAL_OUTPUT_TENSORS}}` tensors).*
+
+---
+
+## Choosing Between MXFP4 and NVFP4
+
+| Priority | Recommended Build | Why |
+| --- | --- | --- |
+| **Broadest cross-GPU support (RTX 30/40 & Hopper Marlin + Blackwell + AMD ROCm) & lowest VRAM** | [**`IteraCompute/Unlimited-OCR-2-MXFP4`**](https://huggingface.co/IteraCompute/Unlimited-OCR-2-MXFP4) *(this repo)* | Open OCP MXFP4 (`{{TOTAL_GIB}} GiB`, **-{{VRAM_SAVINGS_PCT}}%** vs BF16) runs across Ampere, Ada, Hopper, Blackwell, and ROCm. |
+| **Highest microscaling fidelity (+~1.5 dB SQNR) on NVIDIA Blackwell** | [`IteraCompute/Unlimited-OCR-2-NVFP4`](https://huggingface.co/IteraCompute/Unlimited-OCR-2-NVFP4) | Finer `group_size=16` + FP8-E4M3 block scales maximize expert SNR on RTX 50-series / B200. |
+
+---
+
+## Download & Verify
+
+```bash
+hf download IteraCompute/Unlimited-OCR-2-MXFP4 --local-dir ./Unlimited-OCR-2-MXFP4
+cd Unlimited-OCR-2-MXFP4
+sha256sum -c SHA256SUMS
+```
+
+---
+
+## Usage
+
+Supports SGLang / vLLM (`compressed-tensors` `mxfp4-pack-quantized`) and Transformers with `--trust-remote-code`:
+
+```bash
+vllm serve ./Unlimited-OCR-2-MXFP4 \
+  --served-model-name unlimited-ocr-2-mxfp4 \
+  --trust-remote-code \
+  --gpu-memory-utilization 0.85
+```
+
+---
+
+## Quantization Fidelity & Architecture Map
+
+| Module Group | Precision | Details |
+| --- | --- | --- |
+| Routed MoE Experts (`layers.1..11.mlp.experts.0..63.{gate,up,down}_proj`, 2,112 matrices) + Layer 0 Dense MLP (3 matrices) | **OCP MXFP4** | E2M1 4-bit weights, `group_size=32`, E8M0 `uint8` MSE-searched block scales (`{{QUANT_SHARDS_GIB}} GiB`, mean SQNR **`{{MEAN_SQNR_DB}} dB`**, min `{{MIN_SQNR_DB}} dB`) |
+| Complete DeepEncoder (`model.vision_model.*`, `model.sam_model.*`, `model.projector.*`) | **BF16 (Unchanged)** | Preserves CLIP-L-14 + SAM-ViT-B high-resolution OCR legibility |
+| All 12 Self-Attention & SR-SWA / DASH Sparse Attention Blocks (`model.layers.0..11.self_attn.*`) | **BF16 (Unchanged)** | Preserves 100+ page unlimited-horizon reference routing |
+| 11 Shared Experts (`mlp.shared_experts.*`), 11 Routers (`mlp.gate`), `embed_tokens`, `lm_head` & Norms | **BF16 (Unchanged)** | Preserves top-6-of-64 expert routing & OCR markup calibration (`{{PROTECTED_BF16_GIB}} GiB` protected total) |
+
+- **Pinned Upstream Commit:** [`baidu/Unlimited-OCR-2`](https://huggingface.co/baidu/Unlimited-OCR-2) @ `{{SOURCE_REVISION_SHORT}}` (`{{SOURCE_REVISION}}`)
+- **Integrity:** `{{OUTPUT_SHARDS}}` shard(s), `{{TOTAL_OUTPUT_TENSORS}}` tensors, verified `SHA256SUMS` & `quantization-run.json`
+
+---
+
+## 中文说明
+
+**`IteraCompute/Unlimited-OCR-2-MXFP4`** 是 [IteraCompute](https://iteracompute.com/) 基于百度开源无限长文档解析 MoE 模型 [`baidu/Unlimited-OCR-2`](https://huggingface.co/baidu/Unlimited-OCR-2)（MIT 协议，commit `{{SOURCE_REVISION_SHORT}}`，每 Token 仅激活约 0.5B 参数，采用 SR-SWA 稀疏参考滑动窗口注意力与 128K YARN 上下文）构建的首个标准 `compressed-tensors` **开放标准 `OCP MXFP4`** 混合精度量化版本：
+
+- **跨代显卡通吃 + 显存直降 {{VRAM_SAVINGS_PCT}}%**：权重从 **{{SOURCE_GIB}} GiB** 压缩至 **{{TOTAL_GIB}} GiB**，**4 GB / 6 GB / 8 GB+ 单卡（RTX 3060 / 3090 / 4070 / 4090 / 5080 / 5090）**、**A100 / H100（Marlin W4A16）** 以及 **AMD ROCm** 均可直接流畅部署。
+- **逐块 E8M0 MSE 搜索 + DeepEncoder/SR-SWA 100% 原始精度保护**：**{{QUANTIZED_MATRICES}}** 个路由专家与 Layer 0 稠密 FFN 矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，同时完整保留 **DeepEncoder（`vision_model` + `sam_model` + `projector`）**、12 层自注意力与 DASH 稀疏路由、11 层共享专家与路由门控以及词表 / `lm_head` 原生 BF16 精度。Blackwell 专属更高信噪比版本见 [`IteraCompute/Unlimited-OCR-2-NVFP4`](https://huggingface.co/IteraCompute/Unlimited-OCR-2-NVFP4)。
+
+---
+
+<div align="center">
+
+Maintained by **[IteraCompute](https://iteracompute.com/)** · [Hugging Face Org](https://huggingface.co/IteraCompute) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)  
+<sub>Independent community quantization under MIT License, unaffiliated with Baidu, NVIDIA, or AMD. Full provenance in `quantization-run.json`.</sub>
+
+</div>

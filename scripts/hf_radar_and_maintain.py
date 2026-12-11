@@ -53,6 +53,10 @@ SUPPORTED_PIPELINES = {
     "any-to-any",
     "audio-text-to-text",
     "video-text-to-text",
+    "automatic-speech-recognition",
+    "text-to-speech",
+    "audio-to-audio",
+    "feature-extraction",
 }
 
 
