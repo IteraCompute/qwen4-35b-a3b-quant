@@ -33,15 +33,20 @@ tags:
   - vllm
   - multimodal
   - iteracompute
+thumbnail: https://huggingface.co/IteraCompute/granite-docling-v2-2b-NVFP4/resolve/main/assets/iteracompute-cover.png
 ---
 
 <div align="center">
 
+
+
+<!-- ITERACOMPUTE_HERO_START -->
 <p align="center">
-  <a href="https://iteracompute.com">
-    <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/brand/iteracompute-mark-color.svg" alt="IteraCompute" width="48" height="48" />
+  <a href="https://iteracompute.com/models/">
+    <img src="assets/iteracompute-cover.png" alt="granite-docling-v2-2b-NVFP4 — IteraCompute" width="100%" />
   </a>
 </p>
+<!-- ITERACOMPUTE_HERO_END -->
 
 # granite-docling-v2-2b — NVFP4 Mixed-Precision
 
@@ -54,8 +59,10 @@ tags:
 [![Format](https://img.shields.io/badge/Format-NVFP4_W4A16_compressed--tensors-090D16?style=flat-square)](#quantization-fidelity--architecture-map)
 [![License](https://img.shields.io/badge/License-Apache_2.0-087DFF?style=flat-square)](https://huggingface.co/ibm-granite/granite-docling-v2-2b)
 [![Sibling](https://img.shields.io/badge/MXFP4_Twin-3.35_GiB_|_19.03_dB-6366F1?style=flat-square)](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4)
-[![HF Collection](https://img.shields.io/badge/HF_Collection-31_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+[![HF Collection](https://img.shields.io/badge/HF_Collection-37_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![Toolkit](https://img.shields.io/badge/Open_Toolkit-GitHub-090D16?style=flat-square&logo=github)](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+[![IteraCompute API](https://img.shields.io/badge/API-iteracompute.com-087DFF?style=flat-square)](https://iteracompute.com/models/)
+[![IteraBot Desktop](https://img.shields.io/badge/IteraBot-Desktop_AI_Assistant-10B981?style=flat-square)](https://iteracompute.com/harness/)
 
 [Download & Verify](#download--verify) · [Serve with vLLM & Transformers](#serve-with-vllm--transformers) · [VRAM Comparison](#memory--deployment-comparison) · [NVFP4 vs MXFP4](#choosing-between-nvfp4-and-mxfp4) · [Architecture Map](#quantization-fidelity--architecture-map) · [中文说明](#中文说明)
 
@@ -76,6 +83,12 @@ tags:
 ---
 
 ## Memory & Deployment Comparison
+
+<!-- ITERACOMPUTE_QUANT_CHART_START -->
+<p align="center">
+  <img src="assets/iteracompute-quant-chart.png" alt="granite-docling-v2-2b-NVFP4 VRAM Compression & SQNR Telemetry" width="100%" />
+</p>
+<!-- ITERACOMPUTE_QUANT_CHART_END -->
 
 | Checkpoint | Safetensors Size | VRAM vs BF16 | Mean FFN SQNR | Practical Single-GPU Tier |
 | --- | ---: | ---: | ---: | --- |
@@ -146,6 +159,33 @@ vllm serve ./granite-docling-v2-2b-NVFP4 \
 - **权重体积从 {{SOURCE_GIB}} GiB 压缩至 {{TOTAL_GIB}} GiB（节省 {{VRAM_SAVINGS_PCT}}%）**：全量 **{{QUANTIZED_MATRICES}}** 个文本主干 FFN 矩阵实测平均重建信噪比达 **`{{MEAN_SQNR_DB}} dB`**，可在 6–8 GB+ NVIDIA Blackwell 单卡上高并发部署 `vllm serve`。
 - **视觉前端 + 注意力 + 3 层 MTP 投机解码头 100% 原生 BF16 保护**：完整保留 **27 层视觉编码器与 DeepStack 融合器（`model.vision_model.*`）**、**24 层文本自注意力（`self_attn.*`）**、**全部 3 层 MTP 投机解码头（`mtp.layers.*`）** 以及 **133.8K 词表与 `lm_head`** 原生精度，不损失小字 OCR、表格坐标或 MTP 3-Token 加速比。
 - **跨代显卡姊妹版**：如使用 RTX 3090 / 4090 / A100 / H100（Marlin W4A16）或 AMD ROCm，推荐选用 [`IteraCompute/granite-docling-v2-2b-MXFP4`](https://huggingface.co/IteraCompute/granite-docling-v2-2b-MXFP4)（**3.35 GiB**，节省 **33.1%**，`19.029 dB` SQNR）。
+
+<!-- ITERACOMPUTE_ECOSYSTEM_START -->
+---
+
+## IteraCompute Ecosystem & More Open-Weight Releases
+
+Want to skip local GPU setup or run frontier open-weight models inside a local-first desktop agent?
+
+| Platform / Product | What It Offers | Quick Links |
+| --- | --- | --- |
+| **[IteraCompute API Platform](https://iteracompute.com/)** | Unified OpenAI & Anthropic-compatible API (`https://api.iteracompute.com/v1`) for DeepSeek, GLM, Kimi, Qwen & video models with `Auto` routing, prompt caching, Reserved throughput, and Dedicated GPU clusters. | [Live Model Catalog](https://iteracompute.com/models/) · [Auto Routing](https://iteracompute.com/auto/) · [Pricing](https://iteracompute.com/pricing/) · [API Docs](https://iteracompute.com/docs.html) |
+| **[IteraBot](https://iteracompute.com/harness/)** | **Desktop AI Assistant** — local-first multi-agent workspace with parallel workers, inline human approval, local memory, and native MCP & Skill support. | [Overview](https://iteracompute.com/harness/) · [Microsoft Store](https://apps.microsoft.com/detail/9MT45W3LQC6N) · [GitHub Releases](https://github.com/IteraCompute/IteraBot-Releases) |
+| **Open-Source Agent & Quantization Toolkits** | Streaming `NVFP4` / `OCP MXFP4` quantizer, `IteraCoder` two-stage SFT + ORPO training pipeline, `707+` audited Agent Skills, and `agent-connect`. | [`qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant) · [`iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive) · [`agent-skills-mcp`](https://github.com/IteraCompute/agent-skills-mcp) |
+
+### More Open-Weight Releases by IteraCompute
+
+| Model Release | Category | Verified Highlights |
+| --- | --- | --- |
+| [**`IteraCoder-4B-Adaptive`**](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive) | First-Party Flagship Fine-Tune | `+11.1 pp` Pass@1 · `-32.6%` fast `<think>` · `100%` tool-use · BF16 / NVFP4 / MXFP4 |
+| [**`IteraCoder-0.8B-Adaptive`**](https://huggingface.co/IteraCompute/IteraCoder-0.8B-Adaptive) | Sub-1 GiB Edge Coding Agent | `+2.8 pp` Pass@1 · `Python/SWE +16.7 pp` · `0.96 GiB` NVFP4 · Vision & MTP intact |
+| [**`Qwen4-35B-A3B-NVFP4`**](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) | 56.8B Sparse MoE + FP8 PLE | `24.58 GiB` GPU weights (`-63.7%`) · `20.48 dB` SQNR · Single 32 GB RTX 5090 |
+| [**`SOV-Omni-1-Mini-NVFP4`**](https://huggingface.co/IteraCompute/SOV-Omni-1-Mini-NVFP4) | 31.4B Audio-Native Voice Agent | `19.26 GiB` (`-67.1%`) · `20.47 dB` SQNR · BF16 Whisper + SwiGLU Projector |
+| [**`MiniCPM5-15B-A2.5B-NVFP4`**](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4) | 15B 512K Sparse MoE Reasoning | `9.69 GiB` (`-65.3%`) · `20.45 dB` SQNR · Single 12–16 GB GPU |
+| [**`Lumine2-NVFP4`**](https://huggingface.co/IteraCompute/Lumine2-NVFP4) | 9.65B Real-Time Multimodal VLM | `8.73 GiB` (`-51.5%`) · `20.47 dB` SQNR · BF16 27-Block Vision & DeltaNet SASH |
+
+Browse the full catalog: [IteraCoder Adaptive Family (0.8B / 2B / 4B / 9B)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb) · [All 37 Verified NVFP4 & MXFP4 Quantizations](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [IteraCompute Organization Hub](https://huggingface.co/IteraCompute)
+<!-- ITERACOMPUTE_ECOSYSTEM_END -->
 
 ---
 

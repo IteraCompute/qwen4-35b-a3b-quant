@@ -737,6 +737,38 @@ def run_universal_quantization(args: argparse.Namespace) -> dict:
         if args.model_card_template:
             render_model_card(args.model_card_template.resolve(), export_dir / "README.md", provenance)
 
+        # Auto-generate quantization effect chart & branded cover into assets/
+        try:
+            import render_hf_visuals as _rhv
+
+            repo_root = Path(__file__).resolve().parent.parent
+            short_name = args.model_id.split("/")[-1]
+            fmt_upper = args.format.upper()
+            title = f"{short_name}-{fmt_upper}"
+            assets_dir = export_dir / "assets"
+            assets_dir.mkdir(parents=True, exist_ok=True)
+            _rhv.render_quant_chart(
+                title=title,
+                stats=provenance,
+                output_path=assets_dir / "iteracompute-quant-chart.png",
+            )
+            theme = _rhv.pick_art_theme(title)
+            art_path = repo_root / "assets" / "hf_art" / _rhv.THEME_ART_MAP[theme]
+            _rhv.render_fallback_cover(
+                title=short_name,
+                format_tag=f"{fmt_upper} · W4A16" if args.format == "nvfp4" else "OCP MXFP4 · E8M0",
+                subtitle=f"Verified {fmt_upper} compressed-tensors build of {args.model_id}",
+                kpis=[
+                    ("WEIGHTS", f"{provenance['export_safetensors_gib']:.2f} GiB"),
+                    ("VRAM SAVED", f"-{provenance['vram_savings_pct']:.1f}%"),
+                    ("MEAN SQNR", f"{provenance['mean_sqnr_db']:.2f} dB"),
+                ],
+                art_path=art_path,
+                output_path=assets_dir / "iteracompute-cover.png",
+            )
+        except Exception as _vis_err:
+            print(f"[warn] skipped auto visual generation: {_vis_err}")
+
         return provenance
     finally:
         shard_source.cleanup()

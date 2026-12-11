@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" role="img" aria-labelledby="title">
+  <title id="title">IteraBot Official App Icon (Scheme A · Obsidian Blue Glass)</title>
+  <defs>
+    <linearGradient id="ib-plate-bg" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1A2133" />
+      <stop offset="55%" stop-color="#0E1320" />
+      <stop offset="100%" stop-color="#070A12" />
+    </linearGradient>
+    <radialGradient id="ib-plate-aura" cx="36%" cy="32%" r="58%">
+      <stop offset="0%" stop-color="#087DFF" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#087DFF" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="ib-plate-rim" x1="512" y1="100" x2="512" y2="924" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#8FD8FF" stop-opacity="0.34" />
+      <stop offset="42%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#000000" stop-opacity="0.45" />
+    </linearGradient>
+    <linearGradient id="ib-back-fill" x1="204" y1="592" x2="636" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0055FF" stop-opacity="0.48" />
+      <stop offset="100%" stop-color="#45C4FF" stop-opacity="0.24" />
+    </linearGradient>
+    <linearGradient id="ib-back-stroke" x1="204" y1="592" x2="636" y2="232" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#087DFF" />
+      <stop offset="100%" stop-color="#60D4FF" />
+    </linearGradient>
+    <linearGradient id="ib-face" x1="580" y1="392" x2="580" y2="792" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#E7EEF9" />
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ib-plate-bg)" />
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#ib-plate-aura)" />
+  <rect x="104" y="104" width="816" height="816" rx="181" stroke="url(#ib-plate-rim)" stroke-width="8" />
+  <rect x="204" y="232" width="432" height="360" rx="100" fill="url(#ib-back-fill)" stroke="url(#ib-back-stroke)" stroke-width="22" />
+  <rect x="340" y="392" width="480" height="400" rx="112" fill="url(#ib-face)" />
+  <rect x="478" y="528" width="56" height="128" rx="28" fill="#0A1020" />
+  <rect x="626" y="528" width="56" height="128" rx="28" fill="#0A1020" />
+</svg>

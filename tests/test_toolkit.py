@@ -878,6 +878,76 @@ def test_universal_protects_cohere_asr_v2_and_skips_fp8_scales(tmp_path: Path):
     rendered = (out_dir / "README.md").read_text(encoding="utf-8")
     assert "{{" not in rendered
     assert rev in rendered
+    assert (out_dir / "assets" / "iteracompute-quant-chart.png").is_file()
+    assert (out_dir / "assets" / "iteracompute-cover.png").is_file()
+
+
+def test_hf_visuals_and_readme_upgrader_are_idempotent(tmp_path: Path):
+    import render_hf_visuals as rhv
+    import upgrade_hf_readmes as up
+
+    eval_sample = {
+        "benchmark_suite": "IteraCoder-36-Deterministic-Eval-v1",
+        "num_tasks": 36,
+        "base_model": {
+            "label": "Qwen3.5-4B-Base",
+            "overall_accuracy_pct": 41.67,
+            "think_closure_rate_pct": 58.33,
+            "mean_think_tokens": 347.5,
+            "tier_mean_think_tokens": {"fast": 262.5, "deep": 401.6},
+            "category_accuracy_pct": {"tool_use": 100.0, "python_swe": 8.33, "algo_reasoning": 16.67},
+        },
+        "finetuned_model": {
+            "label": "IteraCoder-4B-Adaptive",
+            "overall_accuracy_pct": 52.78,
+            "think_closure_rate_pct": 69.44,
+            "mean_think_tokens": 293.3,
+            "tier_mean_think_tokens": {"fast": 176.8, "deep": 367.4},
+            "category_accuracy_pct": {"tool_use": 100.0, "python_swe": 16.67, "algo_reasoning": 41.67},
+        },
+        "comparison_summary": {
+            "overall_accuracy_delta_pp": 11.11,
+            "fast_tier_think_token_reduction_pct": 32.65,
+            "think_token_reduction_pct": 15.59,
+            "mean_latency_speedup_x": 1.12,
+        },
+    }
+    eval_png = rhv.render_eval_chart(
+        title="IteraCoder-4B-Adaptive",
+        eval_data=eval_sample,
+        output_path=tmp_path / "eval.png",
+    )
+    assert eval_png.is_file() and eval_png.stat().st_size > 20_000
+
+    raw_card = """---
+license: apache-2.0
+base_model: Qwen/Qwen3.5-4B
+---
+
+<div align="center">
+
+# SampleModel
+
+[![Weights](https://img.shields.io/badge/Weights-4.0_GiB-087DFF?style=flat-square)](https://huggingface.co/IteraCompute/SampleModel-NVFP4)
+
+</div>
+
+---
+
+## Memory & Deployment Comparison
+
+Table goes here.
+"""
+    once = up.upgrade_readme_text(raw_card, repo_id="IteraCompute/SampleModel-NVFP4", has_quant_chart=True)
+    twice = up.upgrade_readme_text(once, repo_id="IteraCompute/SampleModel-NVFP4", has_quant_chart=True)
+    assert once == twice
+    assert "thumbnail: https://huggingface.co/IteraCompute/SampleModel-NVFP4/resolve/main/assets/iteracompute-cover.png" in once
+    assert "<!-- ITERACOMPUTE_HERO_END -->\n\n# SampleModel" in once
+    assert "assets/iteracompute-quant-chart.png" in once
+    assert "https://iteracompute.com/harness/" in once
+    assert "https://iteracompute.com/models/" in once
+    assert "IteraBot" in once
+
 
 
 

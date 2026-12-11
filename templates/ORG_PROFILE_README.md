@@ -10,28 +10,38 @@ pinned: false
 <div align="center">
 
 <p align="center">
-  <a href="https://iteracompute.com">
-    <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/brand/iteracompute-mark-color.svg" alt="IteraCompute" width="64" height="64" />
+  <a href="https://iteracompute.com/">
+    <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/org-hero-banner.png" alt="IteraCompute — Open-Weight AI, Engineered for Precision" width="100%" />
   </a>
 </p>
 
 # IteraCompute
 
-**Open-weight AI inference API, first-party adaptive post-training (IteraCoder), verified NVFP4 & OCP MXFP4 quantizations, and IteraBot Desktop AI Assistant.**
+**Open-weight AI inference API, first-party adaptive post-training (`IteraCoder`), structurally verified `NVFP4` & `OCP MXFP4` quantizations, and `IteraBot` Desktop AI Assistant.**
 
 [![Model API Catalog](https://img.shields.io/badge/API_Catalog-iteracompute.com-087DFF?style=for-the-badge)](https://iteracompute.com/models/)
-[![IteraCoder Family](https://img.shields.io/badge/IteraCoder_Family-13_Repos-6366F1?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)
+[![IteraBot Desktop](https://img.shields.io/badge/IteraBot-Desktop_AI_Assistant-10B981?style=for-the-badge)](https://iteracompute.com/harness/)
+[![IteraCoder Family](https://img.shields.io/badge/IteraCoder_Family-0.8B_%E2%80%93_9B_(13_Repos)-6366F1?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)
 [![NVFP4 & MXFP4](https://img.shields.io/badge/FP4_Quantizations-37_Models-F59E0B?style=for-the-badge)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
 [![GitHub Org](https://img.shields.io/badge/GitHub-IteraCompute-090D16?style=for-the-badge&logo=github)](https://github.com/IteraCompute)
-[![IteraBot Desktop](https://img.shields.io/badge/IteraBot-Desktop_AI_Assistant-10B981?style=for-the-badge)](https://apps.microsoft.com/detail/9MT45W3LQC6N)
 
-[IteraCoder Family](#flagship-open-source-fine-tune-family--iteracoder-adaptive-08b--2b--4b--9b) · [NVFP4 & MXFP4 Catalog](#open-source-nvfp4--mxfp4-checkpoints) · [Platform & Ecosystem](#platform--open-source-ecosystem) · [中文简介](#中文简介) · [API Docs](https://iteracompute.com/docs.html)
+[Platform & Ecosystem](#platform--open-source-ecosystem) · [IteraCoder Family](#flagship-open-source-fine-tune-family--iteracoder-adaptive-08b--2b--4b--9b) · [VRAM Compression Map](#open-source-nvfp4--mxfp4-checkpoints) · [Model Catalog](#frontier-moe--reasoning-models) · [中文简介](#中文简介) · [API Docs](https://iteracompute.com/docs.html)
 
 </div>
 
 ---
 
-**IteraCompute** (IteraCompute Artificial Intelligence Technology (Chongqing) Co., Ltd.) delivers reliable, usage-based inference for open-weight models via unified OpenAI- and Anthropic-compatible APIs alongside reproducible open-source post-training (`LoRA SFT + ORPO`) and structurally verified `compressed-tensors` **`NVFP4`** & **`OCP MXFP4`** checkpoints for NVIDIA Blackwell, Hopper/Ampere Marlin, and AMD ROCm deployments.
+**IteraCompute** (IteraCompute Artificial Intelligence Technology (Chongqing) Co., Ltd.) delivers reliable, usage-based inference for open-weight models via unified OpenAI- and Anthropic-compatible APIs alongside reproducible open-source post-training (`LoRA SFT + ORPO`), structurally verified `compressed-tensors` **`NVFP4`** & **`OCP MXFP4`** checkpoints for NVIDIA Blackwell, Hopper/Ampere Marlin, and AMD ROCm deployments, and the local-first **`IteraBot`** Desktop AI Assistant.
+
+---
+
+## Platform & Open-Source Ecosystem
+
+| Product / Project | What You Can Do | Quick Links |
+| --- | --- | --- |
+| <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/brand/iteracompute-mark-color.svg" width="20" align="absmiddle" alt="IteraCompute" /> **[IteraCompute API Platform](https://iteracompute.com/)** | Unified OpenAI & Anthropic-compatible API (`https://api.iteracompute.com/v1`) for DeepSeek, GLM, Kimi, Qwen & video models with `Auto` routing, prompt caching, Reserved throughput, and Dedicated GPU clusters. | [Models](https://iteracompute.com/models/) · [Pricing](https://iteracompute.com/pricing/) · [Auto Routing](https://iteracompute.com/auto/) · [Dedicated](https://iteracompute.com/dedicated/) · [API Docs](https://iteracompute.com/docs.html) |
+| <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/brand/iterabot-app-icon.svg" width="20" align="absmiddle" alt="IteraBot" /> **[IteraBot](https://iteracompute.com/harness/)** | **Desktop AI Assistant** — local-first multi-agent workspace with parallel workers, inline human-in-the-loop approvals, local memory, and native MCP & Skill support. | [Product Page](https://iteracompute.com/harness/) · [Microsoft Store](https://apps.microsoft.com/detail/9MT45W3LQC6N) · [GitHub Releases](https://github.com/IteraCompute/IteraBot-Releases) |
+| **Open-Source Training & Quantization Toolkits** | Reproducible streaming `NVFP4` / `OCP MXFP4` quantizers, `IteraCoder` two-stage SFT + ORPO training pipeline, `707+` audited Agent Skills & MCP servers, and `agent-connect`. | [`qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant) · [`iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive) · [`agent-skills-mcp`](https://github.com/IteraCompute/agent-skills-mcp) · [`agent-connect`](https://github.com/IteraCompute/agent-connect) |
 
 ---
 
@@ -49,13 +59,17 @@ On our frozen 36-task deterministic benchmark (`eval_comparison.json`), flagship
 | **2B Exp. v2** | [**`IteraCoder-2B-Adaptive`**](https://huggingface.co/IteraCompute/IteraCoder-2B-Adaptive) (`4.24 GiB`) | [**`2B-NVFP4`**](https://huggingface.co/IteraCompute/IteraCoder-2B-Adaptive-NVFP4) (`2.40 GiB`, `20.490 dB`) | [**`2B-MXFP4`**](https://huggingface.co/IteraCompute/IteraCoder-2B-Adaptive-MXFP4) (`2.36 GiB`, `18.875 dB`) | `91.7%` tool-use · `98.8%` ORPO pref acc · `297` visual + `15` MTP intact |
 | **Training Dataset** | [**`IteraCoder-Adaptive-Agent-SFT-ORPO`**](https://huggingface.co/datasets/IteraCompute/IteraCoder-Adaptive-Agent-SFT-ORPO) | `1,199` SFT windows | `505` ORPO pairs (`-96.9%` think words) | `Apache-2.0` adaptive `fast` / `deep` SWE, coding & tool-use trajectories |
 
-- **Official Collection (13 Repos):** [IteraCoder Adaptive Release Family](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb) · **Open-Source Code & Colab:** [`github.com/IteraCompute/iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive)
+- **Official Collection (13 Repos):** [IteraCoder Adaptive Release Family (0.8B / 2B / 4B / 9B)](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb) · **Open-Source Code & Colab:** [`github.com/IteraCompute/iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive)
 
 ---
 
 ## Open-Source `NVFP4` & `OCP MXFP4` Checkpoints
 
-All checkpoints preserve **100% native BF16** on sensitive modules (attention / recurrent DeltaNet gates, vision encoders & projectors, embeddings, `lm_head`, MoE routers & shared experts, and MTP speculative decoding heads), publish measured per-layer weight reconstruction **SQNR (dB)** in `quantization-run.json`, and ship verified **`SHA256SUMS`** manifests.
+All checkpoints preserve **100% native BF16** on sensitive modules (attention / recurrent DeltaNet gates, vision encoders & projectors, Whisper audio towers, embeddings, `lm_head`, MoE routers & shared experts, and MTP speculative decoding heads), publish measured per-layer weight reconstruction **SQNR (dB)** in `quantization-run.json`, and ship verified **`SHA256SUMS`** manifests.
+
+<p align="center">
+  <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/org-ecosystem-chart.png" alt="IteraCompute Open-Weight Portfolio — Single-GPU VRAM Compression Telemetry" width="100%" />
+</p>
 
 ### Frontier MoE & Reasoning Models
 
@@ -91,22 +105,12 @@ All checkpoints preserve **100% native BF16** on sensitive modules (attention / 
 
 ---
 
-## Platform & Open-Source Ecosystem
-
-| Product / Project | Description | Links |
-| --- | --- | --- |
-| **IteraCompute API Platform** | Unified OpenAI & Anthropic-compatible API (`https://api.iteracompute.com/v1`) for DeepSeek, GLM, Kimi, Qwen & video models with Auto routing, prompt caching, Reserved throughput, and Dedicated GPU clusters. | [Models](https://iteracompute.com/models/) · [Pricing](https://iteracompute.com/pricing/) · [Auto](https://iteracompute.com/auto/) · [Dedicated](https://iteracompute.com/dedicated/) · [API JSON](https://api.iteracompute.com/v1/models) |
-| <img src="https://huggingface.co/spaces/IteraCompute/README/resolve/main/assets/brand/iterabot-app-icon.svg" width="20" align="absmiddle" alt="IteraBot" /> **IteraBot** | **Desktop AI Assistant** — local-first multi-agent workspace with parallel workers, human-in-the-loop approvals, and native MCP & Skill support. | [Microsoft Store](https://apps.microsoft.com/detail/9MT45W3LQC6N) · [GitHub Releases](https://github.com/IteraCompute/IteraBot-Releases) |
-| **Agent Skills & MCP Hub** | `707+` security-audited AI Agent Skills & MCP servers (`115` threats blocked), SHA-256 verified CLI, plus [`agent-connect`](https://github.com/IteraCompute/agent-connect) for Claude Code & Codex. | [`agent-skills-mcp`](https://github.com/IteraCompute/agent-skills-mcp) · [`agent-connect`](https://github.com/IteraCompute/agent-connect) |
-
----
-
 ## 中文简介
 
-**IteraCompute**（重庆弈迭算人工智能科技有限公司）致力于构建开放权重 AI 推理基础设施与开源模型生态，提供统一兼容 OpenAI / Anthropic 的模型推理 API、桌面 AI 主助手 **[IteraBot](https://github.com/IteraCompute/IteraBot-Releases)**，以及持续更新的开源后训练与量化资产：
+**IteraCompute**（重庆弈迭算人工智能科技有限公司）致力于构建开放权重 AI 推理基础设施与开源模型生态，提供统一兼容 OpenAI / Anthropic 的模型推理 API（[官网模型目录](https://iteracompute.com/models/) · [定价方案](https://iteracompute.com/pricing/) · [Auto 路由](https://iteracompute.com/auto/)）、本地优先的多 Agent 桌面 AI 主助手 **[IteraBot](https://iteracompute.com/harness/)**（[Microsoft Store 下载](https://apps.microsoft.com/detail/9MT45W3LQC6N)），以及持续更新的开源后训练与混合精度量化资产：
 
-- **自研自适应思考模型家族 [`IteraCoder-Adaptive (0.8B / 2B / 4B / 9B)`](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)**：基于 `Qwen/Qwen3.5` 两阶段 `LoRA SFT + ORPO` 训练并逐比特保留全部视觉编码器与 `mtp.*` 投机解码层。旗舰 `4B` 在 36 题评测 Pass@1 提升 **`+11.1 pp`**、`fast` 思考 Token 降低 **`32.6%`**；端侧 `0.8B` 量化后不足 `1 GiB` 且提速 **`1.18×`**；实验版 `9B` 与 `2B v2` 同步提供 `BF16` / `NVFP4` / `MXFP4` 全套权重与完整评测记录。
-- **`37` 套开源 `NVFP4` & `OCP MXFP4` 混合精度量化权重**：覆盖 `Qwen4-35B-A3B`、`SOV-Omni-1-Mini`、`Cohere Transcribe 2.0`、`Unlimited-OCR-2`、`MiniCPM5-15B-A2.5B`、`Molmo3-8B`、`Lumine2`、`cellgemma-e4b`、`Unlimited-SVG`、`granite-docling-v2-2b`、`PaddleOCR-VL-1.8`、`prelude-base`、`Nanbeige4.3-3B`、`flung-8b` 及 `IteraCoder (0.8B–9B)` 等前沿架构，全部公开实测逐层 SQNR 与 `SHA256SUMS` 校验清单，配套训练、评测与流式量化脚本均已在 [GitHub](https://github.com/IteraCompute) 开源。
+- **自研自适应思考模型家族 [`IteraCoder-Adaptive (0.8B / 2B / 4B / 9B)`](https://huggingface.co/collections/IteraCompute/iteracoder-adaptive-release-family-08b-2b-4b-6b18fca94c0b2c3f98c28deb)**：基于 `Qwen/Qwen3.5` 两阶段 `LoRA SFT + ORPO` 训练并逐比特保留全部视觉编码器与 `mtp.*` 投机解码层。旗舰 `4B` 在 36 题确定性评测 Pass@1 提升 **`+11.1 pp`**、`fast` 思考 Token 降低 **`32.6%`**；端侧 `0.8B` 量化后不足 `1 GiB` 且提速 **`1.18×`**；实验版 `9B` 与 `2B v2` 同步提供 `BF16` / `NVFP4` / `MXFP4` 全套权重、评测图表与完整原始记录。
+- **`37` 套开源 `NVFP4` & `OCP MXFP4` 混合精度量化权重**：覆盖 `Qwen4-35B-A3B`、`SOV-Omni-1-Mini`、`Cohere Transcribe 2.0`、`Unlimited-OCR-2`、`MiniCPM5-15B-A2.5B`、`Molmo3-8B`、`Lumine2`、`cellgemma-e4b`、`Unlimited-SVG`、`granite-docling-v2-2b`、`PaddleOCR-VL-1.8`、`prelude-base`、`Nanbeige4.3-3B`、`flung-8b` 及 `IteraCoder (0.8B–9B)` 等 15 个前沿模型家族，全部公开实测逐层 SQNR、可视化显存对比与 `SHA256SUMS` 校验清单，配套训练、评测与流式量化脚本均已在 [GitHub](https://github.com/IteraCompute) 开源。
 
 ---
 
@@ -129,7 +133,7 @@ The Free promotion has ended, and IteraCompute has retired the hosted `qwen/qwen
 
 ## Resources & Privacy
 
-- [Website](https://iteracompute.com/) · [Current Models](https://iteracompute.com/models/) · [Subscription Plans](https://iteracompute.com/pricing/#subscription-plans) · [API Documentation](https://iteracompute.com/docs.html) · [GitHub Organization](https://github.com/IteraCompute) · [Privacy Policy](https://iteracompute.com/privacy.html)
+- [Website](https://iteracompute.com/) · [Live Model Catalog](https://iteracompute.com/models/) · [IteraBot Desktop AI Assistant](https://iteracompute.com/harness/) · [Subscription Plans](https://iteracompute.com/pricing/#subscription-plans) · [API Documentation](https://iteracompute.com/docs.html) · [GitHub Organization](https://github.com/IteraCompute) · [Privacy Policy](https://iteracompute.com/privacy.html)
 - Provider partnerships: [partnerships@iteracompute.com](mailto:partnerships@iteracompute.com)
 
 Prompts and generated outputs are not retained by default. Operational metadata is processed only as needed for authentication, metering, reliability, abuse prevention, and billing.

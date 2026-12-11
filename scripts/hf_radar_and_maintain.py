@@ -228,11 +228,25 @@ def run_audit_org(*, org: str) -> dict:
     open_discussions = []
     missing_from_collections = []
     missing_quant_tree_tag = []
+    missing_visual_assets = []
 
     for m in models:
         is_private = bool(getattr(m, "private", False))
         tags = m.tags or []
         has_quant_relation = any(t.startswith("base_model:quantized:") for t in tags)
+        has_cover = False
+        has_chart = False
+        if not is_private:
+            try:
+                repo_files = set(api.list_repo_files(m.id, repo_type="model"))
+                has_cover = "assets/iteracompute-cover.png" in repo_files
+                has_chart = (
+                    "assets/iteracompute-quant-chart.png" in repo_files
+                    or "assets/iteracompute-eval-chart.png" in repo_files
+                    or m.id.endswith("Qwen3.8-27B-NVFP4")
+                )
+            except Exception:
+                pass
         entry = {
             "id": m.id,
             "private": is_private,
@@ -241,6 +255,8 @@ def run_audit_org(*, org: str) -> dict:
             "trending_score": getattr(m, "trending_score", 0) or 0,
             "has_quantized_tree_tag": has_quant_relation,
             "in_collection": m.id in collected_items,
+            "has_visual_cover": has_cover,
+            "has_visual_chart": has_chart,
         }
         model_reports.append(entry)
 
@@ -249,6 +265,8 @@ def run_audit_org(*, org: str) -> dict:
                 missing_from_collections.append(m.id)
             if not has_quant_relation:
                 missing_quant_tree_tag.append(m.id)
+            if not (has_cover and has_chart):
+                missing_visual_assets.append(m.id)
             try:
                 for disc in api.get_repo_discussions(repo_id=m.id, repo_type="model"):
                     if disc.status == "open":
@@ -282,6 +300,7 @@ def run_audit_org(*, org: str) -> dict:
         "action_items": {
             "public_models_missing_from_collection": missing_from_collections,
             "public_models_missing_quantized_tree_tag": missing_quant_tree_tag,
+            "public_models_missing_visual_assets": missing_visual_assets,
             "open_discussions_and_prs": open_discussions,
         },
     }
@@ -323,25 +342,45 @@ tags:
   - w4a16
   - vllm
   - iteracompute
+thumbnail: https://huggingface.co/{repo_id}/resolve/main/assets/iteracompute-cover.png
 ---
 
 <div align="center">
 
+<!-- ITERACOMPUTE_HERO_START -->
+<p align="center">
+  <a href="https://iteracompute.com/models/">
+    <img src="assets/iteracompute-cover.png" alt="{short_name}-{fmt_upper} — IteraCompute" width="100%" />
+  </a>
+</p>
+<!-- ITERACOMPUTE_HERO_END -->
+
 # {short_name} — {fmt_upper} Mixed-Precision
 
 **vLLM-ready `{fmt_upper}` (`compressed-tensors`) build of [`{upstream_id}`](https://huggingface.co/{upstream_id}) by [IteraCompute](https://iteracompute.com/).**  
-**{{{{VRAM_SAVINGS_PCT}}}}% lower weight footprint ({{{{SOURCE_GIB}}}} GiB → {{{{TOTAL_GIB}}}} GiB) · {{{{MEAN_SQNR_DB_2}}}} dB mean SQNR · 100% BF16 protected embeddings, norms, vision & MTP**
+**{{{{VRAM_SAVINGS_PCT}}}}% lower weight footprint (`{{{{SOURCE_GIB}}}} GiB` down to `{{{{TOTAL_GIB}}}} GiB`) · `{{{{MEAN_SQNR_DB_2}}}} dB` mean SQNR · 100% BF16 protected embeddings, norms, vision & MTP**
 
 [![Weights](https://img.shields.io/badge/Weights-{{{{TOTAL_GIB}}}}_GiB-087DFF?style=flat-square)](https://huggingface.co/{repo_id})
 [![VRAM Savings](https://img.shields.io/badge/VRAM--{{{{VRAM_SAVINGS_PCT}}}}%25_vs_BF16-090D16?style=flat-square)](#memory--fidelity-summary)
 [![SQNR](https://img.shields.io/badge/Mean_SQNR-{{{{MEAN_SQNR_DB}}}}_dB-0055FF?style=flat-square)](#memory--fidelity-summary)
 [![License](https://img.shields.io/badge/License-{license_id.replace("-", "_")}-087DFF?style=flat-square)](https://huggingface.co/{upstream_id})
+[![HF Collection](https://img.shields.io/badge/HF_Collection-37_FP4_Models-F59E0B?style=flat-square&logo=huggingface&logoColor=white)](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775)
+[![IteraCompute API](https://img.shields.io/badge/API-iteracompute.com-087DFF?style=flat-square)](https://iteracompute.com/models/)
+[![IteraBot Desktop](https://img.shields.io/badge/IteraBot-Desktop_AI_Assistant-10B981?style=flat-square)](https://iteracompute.com/harness/)
+
+[Memory & Telemetry](#memory--fidelity-summary) · [Download & vLLM Serve](#download--serve-with-vllm) · [中文说明](#中文说明) · [IteraCompute Ecosystem](#iteracompute-ecosystem--more-open-weight-releases)
 
 </div>
 
 ---
 
 ## Memory & Fidelity Summary
+
+<!-- ITERACOMPUTE_QUANT_CHART_START -->
+<p align="center">
+  <img src="assets/iteracompute-quant-chart.png" alt="{short_name}-{fmt_upper} VRAM Compression & SQNR Telemetry" width="100%" />
+</p>
+<!-- ITERACOMPUTE_QUANT_CHART_END -->
 
 | Checkpoint | Safetensors Size | VRAM vs BF16 | Mean Linear SQNR | Format |
 | --- | ---: | ---: | ---: | --- |
@@ -375,6 +414,28 @@ vllm serve ./{short_name}-{fmt_upper} \\
 本仓库为 [IteraCompute](https://iteracompute.com/) 基于上游 [`{upstream_id}`](https://huggingface.co/{upstream_id})（commit `{{{{SOURCE_REVISION_SHORT}}}}`）构建的 **`{fmt_upper}` (`compressed-tensors`) 混合精度量化权重**：
 - 权重体积从 **{{{{SOURCE_GIB}}}} GiB** 降至 **{{{{TOTAL_GIB}}}} GiB**（节省 **{{{{VRAM_SAVINGS_PCT}}}}%**），实测线性层平均重建信噪比 **`{{{{MEAN_SQNR_DB}}}} dB`**；
 - 词表嵌入、`lm_head`、视觉/多模态模块、MTP 投机解码头与归一化层 100% 保留原始 BF16 精度，开箱支持 vLLM 部署，并附完整 `SHA256SUMS` 与 `quantization-run.json` 溯源清单。
+
+<!-- ITERACOMPUTE_ECOSYSTEM_START -->
+---
+
+## IteraCompute Ecosystem & More Open-Weight Releases
+
+| Platform / Product | What It Offers | Quick Links |
+| --- | --- | --- |
+| **[IteraCompute API Platform](https://iteracompute.com/)** | Unified OpenAI & Anthropic-compatible API (`https://api.iteracompute.com/v1`) for DeepSeek, GLM, Kimi, Qwen & video models with `Auto` routing, prompt caching, Reserved throughput, and Dedicated GPU clusters. | [Live Model Catalog](https://iteracompute.com/models/) · [Auto Routing](https://iteracompute.com/auto/) · [Pricing](https://iteracompute.com/pricing/) · [API Docs](https://iteracompute.com/docs.html) |
+| **[IteraBot](https://iteracompute.com/harness/)** | **Desktop AI Assistant** — local-first multi-agent workspace with parallel workers, inline human approval, local memory, and native MCP & Skill support. | [Overview](https://iteracompute.com/harness/) · [Microsoft Store](https://apps.microsoft.com/detail/9MT45W3LQC6N) · [GitHub Releases](https://github.com/IteraCompute/IteraBot-Releases) |
+| **Open-Source Agent & Quantization Toolkits** | Streaming `NVFP4` / `OCP MXFP4` quantizer, `IteraCoder` two-stage SFT + ORPO training pipeline, `707+` audited Agent Skills, and `agent-connect`. | [`qwen4-35b-a3b-quant`](https://github.com/IteraCompute/qwen4-35b-a3b-quant) · [`iteracoder-4b-adaptive`](https://github.com/IteraCompute/iteracoder-4b-adaptive) · [`agent-skills-mcp`](https://github.com/IteraCompute/agent-skills-mcp) |
+
+Browse more releases: [`IteraCoder-4B-Adaptive`](https://huggingface.co/IteraCompute/IteraCoder-4B-Adaptive) · [`Qwen4-35B-A3B-NVFP4`](https://huggingface.co/IteraCompute/Qwen4-35B-A3B-NVFP4) · [`SOV-Omni-1-Mini-NVFP4`](https://huggingface.co/IteraCompute/SOV-Omni-1-Mini-NVFP4) · [`MiniCPM5-15B-A2.5B-NVFP4`](https://huggingface.co/IteraCompute/MiniCPM5-15B-A2.5B-NVFP4) · [All 37 FP4 Checkpoints](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [IteraCompute Hub](https://huggingface.co/IteraCompute)
+<!-- ITERACOMPUTE_ECOSYSTEM_END -->
+
+---
+
+<div align="center">
+
+Maintained by **[IteraCompute](https://iteracompute.com/)** · [Hugging Face Org](https://huggingface.co/IteraCompute) · [NVFP4 & MXFP4 Collection](https://huggingface.co/collections/IteraCompute/nvfp4-and-mxfp4-open-weight-quantizations-6b17b7402d966c3919ccd775) · [Open-Source Quantization Toolkit](https://github.com/IteraCompute/qwen4-35b-a3b-quant)
+
+</div>
 """
 
 
