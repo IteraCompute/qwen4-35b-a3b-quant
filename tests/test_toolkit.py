@@ -949,6 +949,91 @@ Table goes here.
     assert "IteraBot" in once
 
 
+def test_universal_protects_lumine2_en_and_minicpmo_subsystems(tmp_path: Path):
+    torch = pytest.importorskip("torch")
+    safetensors_torch = pytest.importorskip("safetensors.torch")
+    from quantize_universal_ct import should_quantize_weight
+
+    for gs in (16, 32):
+        # Lumine2-EN (Qwen3.5 VLM + DeltaNet + MTP)
+        assert not should_quantize_weight("model.visual.blocks.0.attn.qkv.weight", (3456, 1152), "BF16", gs)
+        assert not should_quantize_weight("model.language_model.layers.0.linear_attn.in_proj_a.weight", (32, 4096), "BF16", gs)
+        assert not should_quantize_weight("mtp.layers.0.mlp.gate_proj.weight", (12288, 4096), "BF16", gs)
+        assert not should_quantize_weight("model.language_model.embed_tokens.weight", (248320, 4096), "BF16", gs)
+        assert should_quantize_weight("model.language_model.layers.0.mlp.gate_proj.weight", (12288, 4096), "BF16", gs)
+        assert should_quantize_weight("model.language_model.layers.3.self_attn.q_proj.weight", (4096, 4096), "BF16", gs)
+
+        # MiniCPMO defensive vision/audio/tts/resampler protection
+        assert not should_quantize_weight("vpm.encoder.layers.0.mlp.fc2.weight", (1152, 4304), "BF16", gs)
+        assert not should_quantize_weight("apm.layers.0.fc1.weight", (5120, 1280), "BF16", gs)
+        assert not should_quantize_weight("tts.model.layers.0.mlp.gate_proj.weight", (2048, 768), "BF16", gs)
+        assert not should_quantize_weight("resampler.kv_proj.weight", (4096, 1152), "BF16", gs)
+        assert not should_quantize_weight("audio_projection_layer.linear1.weight", (4096, 1280), "BF16", gs)
+
+    # Check zero AI arrows in new Lumine2-EN templates & notebook 13
+    for rel in (
+        "templates/MODEL_CARD_LUMINE2_EN_NVFP4.md",
+        "templates/MODEL_CARD_LUMINE2_EN_MXFP4.md",
+        "notebooks/13_colab_lumine2_en_nvfp4_mxfp4.ipynb",
+    ):
+        txt = (REPO_ROOT / rel).read_text(encoding="utf-8")
+        for arrow in ("\u2192", "\u2190", "\u2191", "\u2193", "\u21d2"):
+            assert arrow not in txt, f"Disallowed arrow {arrow!r} found in {rel}"
+
+    src_dir = tmp_path / "lumine2_en_src"
+    src_dir.mkdir()
+    (src_dir / "tokenizer.json").write_text("{}", encoding="utf-8")
+    (src_dir / "tokenizer_config.json").write_text("{}", encoding="utf-8")
+    (src_dir / "config.json").write_text(
+        json.dumps({"model_type": "qwen3_5", "architectures": ["Qwen3_5ForConditionalGeneration"]}),
+        encoding="utf-8",
+    )
+
+    torch.manual_seed(31)
+    tensors = {
+        "model.visual.blocks.0.attn.qkv.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "model.language_model.embed_tokens.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "lm_head.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "mtp.layers.0.mlp.gate_proj.weight": torch.randn(64, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.linear_attn.in_proj_a.weight": torch.randn(32, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.mlp.gate_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.mlp.up_proj.weight": torch.randn(128, 64, dtype=torch.bfloat16),
+        "model.language_model.layers.0.mlp.down_proj.weight": torch.randn(64, 128, dtype=torch.bfloat16),
+    }
+    safetensors_torch.save_file(tensors, str(src_dir / "model.safetensors"))
+
+    out_dir = tmp_path / "lumine2_en_mxfp4_out"
+    rev = "6bad6ea536dd9464fdc27b0953f494fe3b519bbb"
+    subprocess.run(
+        [
+            sys.executable,
+            str(SCRIPTS_DIR / "quantize_universal_ct.py"),
+            "--model-id",
+            "LumineResearch/Lumine2-EN",
+            "--revision",
+            rev,
+            "--format",
+            "mxfp4",
+            "--source-dir",
+            str(src_dir),
+            "--output-dir",
+            str(out_dir),
+            "--model-card-template",
+            str(REPO_ROOT / "templates" / "MODEL_CARD_LUMINE2_EN_MXFP4.md"),
+        ],
+        check=True,
+    )
+    res = validate_artifact(out_dir, expected_format="mxfp4", profile="generic")
+    assert res["status"] == "structural_preflight_passed"
+    assert res["packed_linear_weights"] == 3
+    rendered = (out_dir / "README.md").read_text(encoding="utf-8")
+    assert "{{" not in rendered
+    assert rev in rendered
+    assert "thumbnail: https://huggingface.co/IteraCompute/Lumine2-EN-MXFP4/resolve/main/assets/iteracompute-cover.png" in rendered
+    assert (out_dir / "assets" / "iteracompute-quant-chart.png").is_file()
+    assert (out_dir / "assets" / "iteracompute-cover.png").is_file()
+
+
 
 
 
